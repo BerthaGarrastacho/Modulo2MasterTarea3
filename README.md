@@ -5,14 +5,14 @@
 | Campo | Descripción |
 |---|---|
 | Nombre del proyecto | Tarea 3 Módulo 2 |
-| Versión | 0.0.1 |
+| Versión | 0.0.2 |
 | Fecha de inicio | 15 de diciembre de 2026 |
 | Última actualización | 17 de diciembre de 2026 |
-| Estado | En desarrollo |
+| Estado | API de usuarios funcional |
 | Autor(es) | Bertha I. Garrastacho Reyes |
 | Repositorio | https://github.com/BerthaGarrastacho/Modulo2MasterTarea3.git |
 
-API desarrollada con **Django** y **Django REST Framework**. Permite listar y crear usuarios, incluye rutas de práctica sobre peticiones HTTP y define los modelos de juegos y géneros.
+API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporciona un CRUD completo para usuarios (GET, POST, PUT, DELETE) conectado a MySQL. Incluye rutas de práctica sobre peticiones HTTP y define los modelos de juegos y géneros.
 
 ## 2. Tecnologías
 
@@ -21,8 +21,8 @@ API desarrollada con **Django** y **Django REST Framework**. Permite listar y cr
 | Python 3.9 | Lenguaje del backend |
 | Django 4.2 | Framework web: rutas, modelos y migraciones |
 | Django REST Framework | Vistas y serializers de la API |
-| SQLite | Base de datos que usa Django |
-| MySQL (Docker) | Base de datos para las consultas SQL de práctica |
+| MySQL (Docker) | Base de datos de Django y de las consultas SQL de práctica |
+| PyMySQL | Conector entre Django y MySQL |
 | python-dotenv | Carga de variables desde `.env` |
 
 Herramientas: VS Code, Git y GitHub, Postman, DBeaver.
@@ -82,7 +82,10 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 
 ### 4.2. Base de datos y servidor
 
+Django se conecta a MySQL en `127.0.0.1:3306`, así que el contenedor debe estar en marcha.
+
 ```bash
+docker compose up -d
 python manage.py migrate
 python manage.py runserver
 ```
@@ -96,26 +99,131 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
+### 4.3. Conexión de Django con MySQL
+
+La conexión usa estos archivos:
+
+- `requieremets.txt`: `PyMySQL[rsa]`. El extra `rsa` es necesario para la autenticación de MySQL reciente.
+- `api_server/__init__.py`: registra PyMySQL como conector.
+
+```python
+import pymysql
+
+pymysql.install_as_MySQLdb()
+```
+
+- `api_server/settings.py`: lee los datos de acceso desde `.env`.
+
+```python
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.environ['MYSQL_DATABASE'],
+        'USER': os.environ['MYSQL_USER'],
+        'PASSWORD': os.environ['MYSQL_PASSWORD'],
+        'HOST': '127.0.0.1',
+        'PORT': '3306',
+        'OPTIONS': {'charset': 'utf8mb4'},
+    }
+}
+```
+
+A tener en cuenta:
+
+- Django lee la tabla `users` de MySQL, definida en `test/queries.sql`, con `managed = False`.
+- Los datos guardados antes en `db.sqlite3` no se copian a MySQL.
+- Si aparece `Access denied`, revisa `.env`: MySQL crea el usuario y la contraseña solo la primera vez que arranca.
+
 ## 5. Endpoints
 
 ### 5.1. Usuarios
 
-| Método | Ruta | Descripción | Respuesta |
-|---|---|---|---|
-| GET | `/users/` | Lista los usuarios | 200 |
-| POST | `/users/` | Crea un usuario | 201, o 400 si los datos no son válidos |
+Todas las rutas devuelven mensajes personalizados. **Recuerda: usa barra final en la URL** (`/users/1/`, no `/users/1`).
 
-Ejemplo de body para POST:
+| Método | Ruta | Descripción | Estado |
+|---|---|---|---|
+| GET | `/users/` | Lista todos los usuarios | 200 |
+| POST | `/users/` | Crea un usuario | 201 (éxito), 400 (error) |
+| GET | `/users/{id}/` | Obtiene un usuario por ID | 200 (éxito), 404 (no existe) |
+| PUT | `/users/{id}/` | Actualiza un usuario | 200 (éxito), 400 (error), 404 (no existe) |
+| DELETE | `/users/{id}/` | Elimina un usuario | 200 (éxito), 404 (no existe) |
+
+**Campos del modelo:**
+- `id`: identificador (solo lectura)
+- `name`: nombre completo (obligatorio)
+- `username`: nombre de usuario (obligatorio)
+- `email`: correo electrónico (obligatorio, único)
+
+**Ejemplo de body para POST y PUT:**
 
 ```json
 {
-    "username": "Marc",
-    "email": "marc@example.com",
-    "age": 26
+    "name": "Marc García",
+    "username": "MarcG",
+    "email": "marc@example.com"
 }
 ```
 
-Reglas: `username` y `email` son obligatorios, `email` no puede repetirse y `age` es opcional (entre 0 y 125).
+**Respuestas:**
+
+GET `/users/` (lista):
+```json
+[
+    {
+        "id": 1,
+        "name": "Abel",
+        "username": "photocuba",
+        "email": "photocuba@gmail.com"
+    },
+    ...
+]
+```
+
+POST `/users/` (creación exitosa):
+```json
+{
+    "message": "Usuario creado correctamente",
+    "user": {
+        "id": 6,
+        "name": "Marc García",
+        "username": "MarcG",
+        "email": "marc@example.com"
+    }
+}
+```
+
+GET `/users/1/` (detalle):
+```json
+{
+    "message": "Usuario encontrado",
+    "user": {
+        "id": 1,
+        "name": "Abel",
+        "username": "photocuba",
+        "email": "photocuba@gmail.com"
+    }
+}
+```
+
+PUT `/users/1/` (actualización exitosa):
+```json
+{
+    "message": "Usuario actualizado correctamente",
+    "user": {
+        "id": 1,
+        "name": "Abel Updated",
+        "username": "photocuba",
+        "email": "photocuba@gmail.com"
+    }
+}
+```
+
+DELETE `/users/1/` (eliminación exitosa):
+```json
+{
+    "message": "Usuario \"Abel\" eliminado correctamente"
+}
+```
 
 ### 5.2. Rutas de práctica
 
@@ -174,7 +282,7 @@ erDiagram
 
 Al borrar un usuario, un juego o un canal, sus relaciones se borran en cascada (`ON DELETE CASCADE`).
 
-### 6.2. Modelos de Django (SQLite)
+### 6.2. Modelos de Django
 
 ```mermaid
 erDiagram
@@ -204,7 +312,7 @@ erDiagram
 
 ## 7. Consultas SQL en MySQL
 
-[test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`. Son independientes de los modelos de Django, que usan SQLite.
+[test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`. Son independientes de los modelos de Django, que usan sus propias tablas en la misma base de datos.
 
 ```bash
 docker compose up -d      # iniciar
@@ -216,10 +324,17 @@ Conexión desde DBeaver: host `localhost`, puerto `3306`, con la base de datos, 
 
 Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan que existan las demás, y repetir las inserciones de datos da `Duplicate entry`.
 
-## 8. Pendientes
+## 8. Cambios recientes
 
-- **Detalle de usuario:** `UserDetailAPIView` (ver, actualizar y borrar) está escrita, pero `/users/<id>/` apunta todavía a la vista de lista en `users/urls.py`. Hoy GET responde 500, y PUT y DELETE responden 405.
+- ✅ **API de usuarios completamente funcional:** GET, POST, PUT y DELETE con mensajes personalizados.
+- ✅ **Conexión a MySQL:** Django lee la tabla `users` que definen las consultas SQL.
+- ✅ **Validaciones:** `email` debe ser único; `name`, `username` y `email` son obligatorios.
+
+## 9. Pendientes
+
 - **Juegos:** `games` tiene modelos, pero aún no tiene vistas, serializers ni rutas.
+- **Canales:** `channels` está definido en `test/queries.sql`, pero no tiene endpoints.
+- **Relaciones:** las tablas `users_games` y `users_channels` existen pero no se pueden manipular desde la API.
 - **Pruebas:** no hay pruebas automatizadas.
 - **Autenticación:** no incluida.
 

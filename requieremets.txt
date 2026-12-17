@@ -17,6 +17,11 @@ Django==4.2.30
 djangorestframework==3.16.1
 
 
+# --- Base de datos -------------------------------------------
+# Conector de Django con MySQL
+PyMySQL[rsa]==1.2.4
+
+
 # --- Variables de entorno ------------------------------------
 # Lee las claves del archivo .env
 python-dotenv==1.2.1

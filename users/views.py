@@ -23,27 +23,67 @@ class UserListaAPIView(APIView):
         serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {
+                    'message': 'Usuario creado correctamente',
+                    'user': serializer.data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
+        return Response(
+            {
+                'message': 'No se pudo crear el usuario, revisa los datos',
+                'errors': serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class UserDetailAPIView(APIView):
     def get(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
-        return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+        user = User.objects.filter(pk=pk).first()
+        if user is None:
+            return Response(
+                {'message': f'No existe un usuario con id {pk}'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {'message': 'Usuario encontrado', 'user': UserSerializer(user).data},
+            status=status.HTTP_200_OK,
+        )
 
     def put(self, request, pk):
         user = get_object_or_404(User, pk=pk)
         serializer = UserSerializer(user, data=request.data)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {
+                    'message': 'Usuario actualizado correctamente',
+                    'user': serializer.data,
+                },
+                status=status.HTTP_200_OK,
+            )
+        return Response(
+            {
+                'message': 'No se pudo actualizar el usuario, revisa los datos',
+                'errors': serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     def delete(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
-        user.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+       user = User.objects.filter(pk=pk).first()
+       if user is None:
+            return Response(
+                {'message': f'No existe un usuario con id {pk}'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+       user.delete()
+       return Response(
+            {'message': f'El Usuario se ha eliminado correctamente'},
+            status=status.HTTP_200_OK,
+        )
 
 # es testing, eliminar en fase final
 

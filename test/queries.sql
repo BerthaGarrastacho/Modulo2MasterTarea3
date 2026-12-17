@@ -1,4 +1,19 @@
+-- Tabla users (MySQL)
+CREATE TABLE IF NOT EXISTS users (
+    id       INT AUTO_INCREMENT PRIMARY KEY,
+    name     VARCHAR(150) NOT NULL,
+    username VARCHAR(150) NOT NULL,
+    email    VARCHAR(254) NOT NULL UNIQUE
+) DEFAULT CHARSET = utf8mb4;
 
+INSERT INTO users (id, name, username, email) VALUES
+(1, 'Abel', 'photocuba', 'photocuba@gmail.com'),
+(2, 'Ricardo', 'FotoForma', 'FotoForma@gmail.com'),
+(3, 'Bertha2', 'bibis_con_B', 'bconbgmail.com'),
+(4, 'Ricardo', 'StudioFormas', 'StudioFormas@gmail.com'),
+(5, 'Bertha', 'Bbibitaclickart', 'bbart@gmail.com');
+
+SELECT * FROM users;
 -- Tabla games (MySQL)
 SET NAMES utf8mb4;
 
@@ -111,24 +126,6 @@ INSERT INTO games (id, name, genre) VALUES
 (100, 'Hollow Knight', 'Platformer');
 
 SELECT * FROM channels;
-
-
--- Tabla users (MySQL)
-CREATE TABLE IF NOT EXISTS users (
-    id       INT AUTO_INCREMENT PRIMARY KEY,
-    name     VARCHAR(150) NOT NULL,
-    username VARCHAR(150) NOT NULL,
-    email    VARCHAR(254) NOT NULL UNIQUE
-) DEFAULT CHARSET = utf8mb4;
-
-INSERT INTO users (id, name, username, email) VALUES
-(1, 'Abel', 'photocuba', 'photocuba@gmail.com'),
-(2, 'Ricardo', 'FotoForma', 'FotoForma@gmail.com'),
-(3, 'Bertha2', 'bibis_con_B', 'bconbgmail.com'),
-(4, 'Ricardo', 'StudioFormas', 'StudioFormas@gmail.com'),
-(5, 'Bertha', 'Bbibitaclickart', 'bbart@gmail.com');
-
-SELECT * FROM games;
 
 
 -- Tabla channels (MySQL)
