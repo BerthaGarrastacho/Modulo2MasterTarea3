@@ -10,50 +10,54 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.shortcuts import get_object_or_404
+
+from users.service import UserService
 from .models import User
 from .serializers import UserSerializer
 
 class UserListaAPIView(APIView):
     def get(self, request):
-        users = User.objects.all()
+        users = UserService.get_all_users()
         data = UserSerializer(users, many=True).data
         return Response(data, status=status.HTTP_200_OK)
 
     def post(self, request):
         serializer = UserSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            UserService.create_user(serializer.validated_data)
             return Response(
                 {
-                    'message': 'Usuario creado correctamente',
-                    'user': serializer.data,
-                },
-                status=status.HTTP_201_CREATED,
-            )
+                    "message": "Usuario creado correctamente",
+                    "data": serializer.data
+                }, status=status.HTTP_201_CREATED)
         return Response(
             {
-                'message': 'No se pudo crear el usuario, revisa los datos',
-                'errors': serializer.errors,
-            },
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+                "message": "Error al crear usuario",
+                "errors": serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 class UserDetailAPIView(APIView):
     def get(self, request, pk):
-        user = User.objects.filter(pk=pk).first()
+        user = UserService.get_user_by_id(pk)
         if user is None:
             return Response(
-                {'message': f'No existe un usuario con id {pk}'},
+                {
+                    'message': f'No existe un usuario con id {pk}'
+                },
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(
-            {'message': 'Usuario encontrado', 'user': UserSerializer(user).data},
+            {
+                'message': 'Usuario encontrado', 
+                'user': UserSerializer(user).data
+            },
             status=status.HTTP_200_OK,
         )
 
     def put(self, request, pk):
-        user = get_object_or_404(User, pk=pk)
+        user = UserService.get_user_or_404(pk)
         serializer = UserSerializer(user, data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -73,15 +77,18 @@ class UserDetailAPIView(APIView):
         )
 
     def delete(self, request, pk):
-       user = User.objects.filter(pk=pk).first()
-       if user is None:
+        deleted = UserService.delete_user(pk)
+        if not deleted:
             return Response(
-                {'message': f'No existe un usuario con id {pk}'},
+                {
+                    'message': f'No existe un usuario con id {pk}'
+                },
                 status=status.HTTP_404_NOT_FOUND,
             )
-       user.delete()
-       return Response(
-            {'message': f'El Usuario se ha eliminado correctamente'},
+        return Response(
+            {
+                'message': 'El Usuario se ha eliminado correctamente'
+            },
             status=status.HTTP_200_OK,
         )
 
