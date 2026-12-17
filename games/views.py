@@ -9,7 +9,6 @@ from rest_framework import status
 from django.shortcuts import get_object_or_404
 
 from games.services import GameService
-from .models import Game
 from .serializers import GamesSerializer
 
 class GamesListaAPIView(APIView):
@@ -18,11 +17,23 @@ class GamesListaAPIView(APIView):
         data = GamesSerializer(games, many=True).data
         return Response(data, status=status.HTTP_200_OK)
 
-class GamesDetailListaAPIView(APIView):
-    def get(self, request):
-        games = GameService.get_all_games()
-        data = GamesSerializer(games, many=True).data
-        return Response(data, status=status.HTTP_200_OK)
+class GamesDetailsListaAPIView(APIView):
+    def get(self, request, id):
+        game = GameService.get_game_by_id(id)
+        if game is None:
+            return Response(
+                {
+                    'message': f'No existe un juego con id {id}'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                'message': 'Juego encontrado',
+                'game': GamesSerializer(game).data
+            },
+            status=status.HTTP_200_OK,
+        )
 
 class GamesByGenreAPIView(APIView):
     def get(self, request, genre):

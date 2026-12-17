@@ -7,6 +7,10 @@ class GameService:
         return Game.objects.all()
 
     @staticmethod
+    def get_game_by_id(game_id):
+        return Game.objects.filter(pk=game_id).first()
+
+    @staticmethod
     def get_genres():
         genres = Game.objects.filter(genre__isnull=False).values_list('genre', flat=True)
         return sorted(list(set(genres)))
@@ -14,6 +18,8 @@ class GameService:
     @staticmethod
     def get_games_by_genre(genre):
         return Game.objects.filter(genre=genre)
+
+
 
     
 
