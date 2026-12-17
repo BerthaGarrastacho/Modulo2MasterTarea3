@@ -126,6 +126,24 @@ class UserDetailAPIView(APIView):
         )
 
 class UserDetailGamesFavListAPIView(APIView):
+    def get(self, request, pk):
+        user = UserService.get_user_by_id(pk)
+        if user is None:
+            return Response(
+                {
+                    'message': f'No existe un usuario con id {pk}'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            {
+                'name': user['name'],
+                'favorite_games': user['favorite_games']
+            },
+            status=status.HTTP_200_OK,
+        )
+
     def delete(self, request, pk):
         games = request.data
         if not isinstance(games, list):
