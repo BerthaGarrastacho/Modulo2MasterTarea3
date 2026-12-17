@@ -5,14 +5,14 @@
 | Campo | Descripción |
 |---|---|
 | Nombre del proyecto | Tarea 3 Módulo 2 |
-| Versión | 0.0.2 |
+| Versión | 0.0.3 |
 | Fecha de inicio | 15 de diciembre de 2026 |
 | Última actualización | 17 de diciembre de 2026 |
-| Estado | API de usuarios funcional |
+| Estado | API de usuarios, juegos favoritos y consulta de juegos |
 | Autor(es) | Bertha I. Garrastacho Reyes |
 | Repositorio | https://github.com/BerthaGarrastacho/Modulo2MasterTarea3.git |
 
-API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporciona un CRUD completo para usuarios (GET, POST, PUT, DELETE) conectado a MySQL. Incluye rutas de práctica sobre peticiones HTTP y define los modelos de juegos y géneros.
+API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporciona un CRUD de usuarios, la gestión de sus juegos favoritos y la consulta de juegos y géneros, conectado a MySQL. Incluye rutas de práctica sobre peticiones HTTP.
 
 ## 2. Tecnologías
 
@@ -33,8 +33,8 @@ Herramientas: VS Code, Git y GitHub, Postman, DBeaver.
 Modulo2MasterTarea3/
 ├── api_server/          # Configuración del proyecto (settings y rutas principales)
 ├── api_view/            # Rutas de práctica: parámetros, body y métodos HTTP. Se usa para testear cosas, OJO hay que quitarla.
-├── users/               # Modelo, serializer y vistas de usuarios
-├── games/               # Modelos Game y GameGenre
+├── users/               # Usuarios y juegos favoritos: modelos, servicio, serializer, vistas y rutas
+├── games/               # Juegos y géneros: modelo, servicio, serializer, vistas y rutas
 ├── test/queries.sql     # Consultas SQL para MySQL
 ├── hello_worlds.py      # Cliente de prueba con requests Se usa para testear cosas, OJO hay que quitarla.
 ├── docker-compose.yml   # Contenedor de MySQL
@@ -42,6 +42,8 @@ Modulo2MasterTarea3/
 ├── .env.example         # Plantilla de variables de entorno
 └── manage.py
 ```
+
+La lógica de acceso a datos está en la capa de servicios (`users/service.py` y `games/services.py`); las vistas reciben la petición y construyen la respuesta.
 
 ## 4. Instalación
 
@@ -67,18 +69,18 @@ Completa los valores en `.env`. Este archivo no se sube a git.
 
 | Variable | Descripción |
 |---|---|
-<!-- | `DJANGO_SECRET_KEY` | Clave secreta de Django. Obligatoria |
-| `DJANGO_DEBUG` | `True` solo en desarrollo | -->
+| `DJANGO_SECRET_KEY` | Clave secreta de Django. Obligatoria |
+| `DJANGO_DEBUG` | `True` solo en desarrollo |
 | `MYSQL_ROOT_PASSWORD` | Contraseña de root de MySQL |
 | `MYSQL_DATABASE` | Nombre de la base de datos |
 | `MYSQL_USER` | Usuario de MySQL (distinto de `root`) |
 | `MYSQL_PASSWORD` | Contraseña de ese usuario |
 
-<!-- Para generar la clave de Django:
+Para generar la clave de Django:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
-``` -->
+```
 
 ### 4.2. Base de datos y servidor
 
@@ -89,6 +91,8 @@ docker compose up -d
 python manage.py migrate
 python manage.py runserver
 ```
+
+Las tablas `users`, `games` y `users_games` **no las crea `migrate`** (`managed = False`). Antes de usar la API hay que ejecutar [test/queries.sql](test/queries.sql) en la base de datos (ver sección 7).
 
 El servidor queda en `http://localhost:8000/`. Se detiene con `Control + C`.
 
@@ -130,31 +134,31 @@ DATABASES = {
 
 A tener en cuenta:
 
-- Django lee la tabla `users` de MySQL, definida en `test/queries.sql`, con `managed = False`.
+- Django usa las tablas `users`, `games` y `users_games` definidas en `test/queries.sql`, con `managed = False`.
 - Los datos guardados antes en `db.sqlite3` no se copian a MySQL.
 - Si aparece `Access denied`, revisa `.env`: MySQL crea el usuario y la contraseña solo la primera vez que arranca.
 
 ## 5. Endpoints
 
-### 5.1. Usuarios
+**Usa siempre la barra final en la URL** (`/users/1/`, no `/users/1`). La ruta es `users/`, en plural.
 
-Todas las rutas devuelven mensajes personalizados. **Recuerda: usa barra final en la URL** (`/users/1/`, no `/users/1`).
+### 5.1. Usuarios
 
 | Método | Ruta | Descripción | Estado |
 |---|---|---|---|
-| GET | `/users/` | Lista todos los usuarios | 200 |
-| POST | `/users/` | Crea un usuario | 201 (éxito), 400 (error) |
-| GET | `/users/{id}/` | Obtiene un usuario por ID | 200 (éxito), 404 (no existe) |
-| PUT | `/users/{id}/` | Actualiza un usuario | 200 (éxito), 400 (error), 404 (no existe) |
-| DELETE | `/users/{id}/` | Elimina un usuario | 200 (éxito), 404 (no existe) |
+| GET | `/users/` | Lista los usuarios con sus juegos y géneros favoritos | 200 |
+| POST | `/users/` | Crea un usuario | 201, 400 (datos no válidos) |
+| GET | `/users/{id}/` | Obtiene un usuario con sus juegos y géneros favoritos | 200, 404 |
+| PUT | `/users/{id}/` | Actualiza un usuario | 200, 400, 404 |
+| DELETE | `/users/{id}/` | Elimina el usuario | 200, 404 |
 
-**Campos del modelo:**
+**Campos del usuario:**
 - `id`: identificador (solo lectura)
 - `name`: nombre completo (obligatorio)
 - `username`: nombre de usuario (obligatorio)
 - `email`: correo electrónico (obligatorio, único)
 
-**Ejemplo de body para POST y PUT:**
+**Body para POST y PUT:**
 
 ```json
 {
@@ -164,27 +168,41 @@ Todas las rutas devuelven mensajes personalizados. **Recuerda: usa barra final e
 }
 ```
 
-**Respuestas:**
+`GET /users/` devuelve los usuarios del más reciente al más antiguo:
 
-GET `/users/` (lista):
 ```json
 [
     {
         "id": 1,
         "name": "Abel",
         "username": "photocuba",
-        "email": "photocuba@gmail.com"
-    },
-    ...
+        "email": "photocuba@gmail.com",
+        "favorite_games": [
+            {"id": 1, "name": "Grand Theft Auto V"},
+            {"id": 2, "name": "Red Dead Redemption 2"}
+        ],
+        "favorite_games_genres": ["Action-Adventure"]
+    }
 ]
 ```
 
-POST `/users/` (creación exitosa):
+`favorite_games_genres` está ordenado y no repite géneros.
+
+`GET /users/1/` devuelve el mismo objeto dentro de `user`:
+
+```json
+{
+    "message": "Usuario encontrado",
+    "user": { "id": 1, "name": "Abel", "...": "..." }
+}
+```
+
+`POST /users/` (la respuesta no incluye el `id` generado):
+
 ```json
 {
     "message": "Usuario creado correctamente",
-    "user": {
-        "id": 6,
+    "data": {
         "name": "Marc García",
         "username": "MarcG",
         "email": "marc@example.com"
@@ -192,20 +210,8 @@ POST `/users/` (creación exitosa):
 }
 ```
 
-GET `/users/1/` (detalle):
-```json
-{
-    "message": "Usuario encontrado",
-    "user": {
-        "id": 1,
-        "name": "Abel",
-        "username": "photocuba",
-        "email": "photocuba@gmail.com"
-    }
-}
-```
+`PUT /users/1/`:
 
-PUT `/users/1/` (actualización exitosa):
 ```json
 {
     "message": "Usuario actualizado correctamente",
@@ -218,14 +224,79 @@ PUT `/users/1/` (actualización exitosa):
 }
 ```
 
-DELETE `/users/1/` (eliminación exitosa):
+`DELETE /users/1/`:
+
 ```json
 {
-    "message": "Usuario \"Abel\" eliminado correctamente"
+    "message": "El Usuario se ha eliminado correctamente"
 }
 ```
 
-### 5.2. Rutas de práctica
+### 5.2. Juegos favoritos
+
+| Método | Ruta | Body | Descripción | Estado |
+|---|---|---|---|---|
+| GET | `/users/{id}/games/` | — | Lista los favoritos del usuario | 200, 404 |
+| POST | `/users/{id}/` | `[1, 2, 3]` | Agrega favoritos | 201, 400, 404 |
+| DELETE | `/users/{id}/games/` | `[1, 2, 3]` | Quita favoritos (no elimina el usuario) | 200, 400, 404 |
+
+El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola vez y se avisa en la respuesta.
+
+`GET /users/1/games/`:
+
+```json
+{
+    "name": "Abel",
+    "favorite_games": [
+        {"id": 1, "name": "Grand Theft Auto V"},
+        {"id": 2, "name": "Red Dead Redemption 2"}
+    ]
+}
+```
+
+`POST /users/1/` con `[1, 2, 2, 999]`:
+
+```json
+{
+    "message": "Se agregaron 2 juegos al usuario",
+    "games_added": [1, 2],
+    "notification": "Los IDs [2] estaban repetidos y se ignoraron los duplicados",
+    "errors": ["El juego con id 999 no existe"]
+}
+```
+
+`games_added` incluye también los juegos que ya eran favoritos (no se duplican en la base de datos). Si no se agrega ninguno, responde 400.
+
+`DELETE /users/1/games/` con `[1, 2, 2, 5]`, cuando el 5 no es favorito:
+
+```json
+{
+    "message": "Se eliminaron 2 juegos del usuario. 1 juego(s) no estaban en favoritos",
+    "games_removed": [1, 2],
+    "notification": "Los IDs [5] no estaban en favoritos",
+    "notification_duplicates": "Los IDs [2] estaban repetidos"
+}
+```
+
+### 5.3. Juegos y géneros
+
+| Método | Ruta | Descripción | Estado |
+|---|---|---|---|
+| GET | `/games/` | Lista los juegos (`id` y `name`) | 200 |
+| GET | `/games/{id}/` | Obtiene un juego | 200, 404 |
+| GET | `/games/genres/` | Lista los géneros sin repetir | 200 |
+| GET | `/games/genres/{genre}/` | Lista los juegos de un género | 200, 404 |
+
+`GET /games/1/`:
+
+```json
+{
+    "message": "Juego encontrado",
+    "game": {"id": 1, "name": "Grand Theft Auto V"}
+}
+```
+
+### 5.4. Rutas de práctica
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -284,35 +355,19 @@ Al borrar un usuario, un juego o un canal, sus relaciones se borran en cascada (
 
 ### 6.2. Modelos de Django
 
-```mermaid
-erDiagram
-    USER {
-        int id PK
-        string username
-        string email UK
-        int age
-        date created_at
-        date updated_at
-    }
-    GAMEGENRE ||--o{ GAME : tiene
-    GAMEGENRE {
-        int id PK
-        string name
-        date created_at
-        date updated_at
-    }
-    GAME {
-        int id PK
-        string name
-        int genre_id FK
-        date created_at
-        date updated_at
-    }
-```
+Los tres modelos apuntan a las tablas anteriores y usan `managed = False`.
+
+| Modelo | Tabla | Campos |
+|---|---|---|
+| `User` | `users` | `id`, `name`, `username`, `email` (único) |
+| `Game` | `games` | `id`, `name`, `genre` (texto) |
+| `UserGame` | `users_games` | `user` (clave foránea), `game_id` (entero) |
+
+La tabla `users_games` tiene clave primaria compuesta, que Django 4.2 no admite. `UserGame` declara `user` como clave primaria y añade `unique_together` sobre `user` y `game_id`; por eso sus filas se manipulan siempre filtrando por los dos campos.
 
 ## 7. Consultas SQL en MySQL
 
-[test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`. Son independientes de los modelos de Django, que usan sus propias tablas en la misma base de datos.
+[test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`. La API usa `users`, `games` y `users_games`; `channels` y `users_channels` todavía no se usan desde Django.
 
 ```bash
 docker compose up -d      # iniciar
@@ -326,31 +381,36 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 
 ## 8. Cambios recientes
 
-- ✅ **API de usuarios completamente funcional:** GET, POST, PUT y DELETE con mensajes personalizados.
-- ✅ **Conexión a MySQL:** Django lee la tabla `users` que definen las consultas SQL.
-- ✅ **Validaciones:** `email` debe ser único; `name`, `username` y `email` son obligatorios.
+- ✅ **Juegos favoritos:** agregar, consultar y quitar, con aviso de IDs repetidos, inexistentes o que no estaban en favoritos.
+- ✅ **Usuarios con favoritos:** `GET /users/` y `GET /users/{id}/` incluyen `favorite_games` y `favorite_games_genres`.
+- ✅ **Juegos y géneros:** endpoints de consulta.
+- ✅ **Capa de servicios** en `users` y `games`.
+- ✅ **CRUD de usuarios** conectado a MySQL; `email` es único.
 
 ## 9. Pendientes
 
-- **Juegos:** `games` tiene modelos, pero aún no tiene vistas, serializers ni rutas.
-- **Canales:** `channels` está definido en `test/queries.sql`, pero no tiene endpoints.
-- **Relaciones:** las tablas `users_games` y `users_channels` existen pero no se pueden manipular desde la API.
+- **Paginación** en los listados de juegos y canales.
+- **`username` único**, además del `email`.
+- **Juegos:** faltan crear, actualizar y eliminar.
+- **Canales:** sin endpoints, ni para `channels` ni para `users_channels`.
+- **Validación de IDs:** una lista con elementos que no son números enteros (por ejemplo `["a"]` u objetos) no se valida y puede producir un error 500.
+- **Limpieza:** quitar `api_view/` y `hello_worlds.py`.
 - **Pruebas:** no hay pruebas automatizadas.
 - **Autenticación:** no incluida.
 
-## 9. Referencias
+## 10. Referencias
 
 - [Django 4.2](https://docs.djangoproject.com/en/4.2/)
 - [Django REST Framework](https://www.django-rest-framework.org/)
 - [Docker Compose](https://docs.docker.com/compose/)
 - [python-dotenv](https://saurabh-kumar.com/python-dotenv/)
 
-## 10. Declaración de uso de herramientas de IA
+## 11. Declaración de uso de herramientas de IA
 
 Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthropic), utilizado desde Claude Code en VS Code.
 
 **Para qué se utilizó:** explicar errores, proponer código, preparar las consultas SQL, configurar las variables de entorno y redactar esta documentación.
 
-**Límites de la verificación:** los endpoints se comprobaron con el cliente de pruebas de Django y una base de datos en memoria, no con una suite automatizada. El asistente no ejecutó las consultas SQL en MySQL.
+**Límites de la verificación:** el CRUD inicial de usuarios se comprobó con el cliente de pruebas de Django y una base de datos en memoria, no con una suite automatizada. Los endpoints de juegos y favoritos se documentaron a partir del código. El asistente no ejecutó las consultas SQL en MySQL.
 
 **Responsabilidad:** la autora es responsable del contenido, del comportamiento del código y de la documentación entregada.
