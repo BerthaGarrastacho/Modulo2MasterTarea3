@@ -1,0 +1,6 @@
+- add pagination
+- add pagination para los channels y los games
+- valorar que el username de user tambien sea unico. no solo el email
+
+
+
