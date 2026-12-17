@@ -18,8 +18,7 @@ from .serializers import UserSerializer
 class UserListaAPIView(APIView):
     def get(self, request):
         users = UserService.get_all_users()
-        data = UserSerializer(users, many=True).data
-        return Response(data, status=status.HTTP_200_OK)
+        return Response(users, status=status.HTTP_200_OK)
 
     def post(self, request):
         serializer = UserSerializer(data=request.data)
@@ -31,12 +30,10 @@ class UserListaAPIView(APIView):
                     "data": serializer.data
                 }, status=status.HTTP_201_CREATED)
         return Response(
-            {
+                {
                 "message": "Error al crear usuario",
                 "errors": serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-
-
 
 class UserDetailAPIView(APIView):
     def get(self, request, pk):
@@ -50,11 +47,47 @@ class UserDetailAPIView(APIView):
             )
         return Response(
             {
-                'message': 'Usuario encontrado', 
-                'user': UserSerializer(user).data
+                'message': 'Usuario encontrado',
+                'user': user
             },
             status=status.HTTP_200_OK,
         )
+    
+    def post(self, request, pk):
+        user = UserService.get_user_by_id(pk)
+        if user is None:
+                    return Response(
+                        {
+                            'message': f'No existe un usuario con id {pk} para agregar listado de juegos'
+                        },
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+        
+        games = request.data
+        if not isinstance(games, list):
+            return Response(
+                {
+                    'message': 'El body debe ser una lista de IDs: [5, 6, 7]'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        result = UserService.add_games_to_user(pk, games)
+        response_data = {
+            'message': result['message'],
+            'games_added': result['games_added'],
+        }
+
+        if result['duplicates']:
+            response_data['notification'] = f"Los IDs {result['duplicates']} estaban repetidos y se ignoraron los duplicados"
+        
+        if result.get('errors'):
+            response_data['errors'] = result['errors']
+        
+        if result['games_added']:
+            return Response(response_data, status=status.HTTP_201_CREATED)
+        else:
+            return Response(response_data, status=status.HTTP_400_BAD_REQUEST)
 
     def put(self, request, pk):
         user = UserService.get_user_or_404(pk)
@@ -92,48 +125,51 @@ class UserDetailAPIView(APIView):
             status=status.HTTP_200_OK,
         )
 
-# es testing, eliminar en fase final
+class UserDetailGamesFavListAPIView(APIView):
+    def get(self, request, pk):
+        user = UserService.get_user_by_id(pk)
+        if user is None:
+            return Response(
+                {
+                    'message': f'No existe un usuario con id {pk}'
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
-# def users_view(request):
-#     from users.models import User
+        return Response(
+            {
+                'name': user['name'],
+                'favorite_games': user['favorite_games']
+            },
+            status=status.HTTP_200_OK,
+        )
 
-#     User.create_demo_users()
+    def delete(self, request, pk):
+        games = request.data
+        if not isinstance(games, list):
+            return Response(
+                {
+                    'message': 'El body debe ser una lista de IDs: [5, 6, 7]'
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-#     users = User.objects.all().values('id', 'username', 'email', 'age')
-#     user_list = list(users)
-#     return JsonResponse({'users': user_list}, status= 200)
+        result = UserService.remove_games_from_user(pk, games)
+        response_data = {
+            'message': result['message'],
+            'games_removed': result['games_removed'],
+        }
 
-# @csrf_exempt
-# @require_http_methods(["POST"])
-# def user_post(request):
-#     from django.db import IntegrityError
-#     from users.models import User
+        if result.get('games_not_in_favorites'):
+            response_data['notification'] = f"Los IDs {result['games_not_in_favorites']} no estaban en favoritos"
 
-#     try:
-#         body = json.loads(request.body) if request.body else {}
-#     except:
-#         return JsonResponse({'error': 'Invalid Json'}, status= 400)
+        if result.get('duplicates'):
+            response_data['notification_duplicates'] = f"Los IDs {result['duplicates']} estaban repetidos"
 
-#     username = body.get("username")
-#     email = body.get("email")
-#     age = body.get("age")
+        if result.get('errors'):
+            response_data['errors'] = result['errors']
 
-#     if not username or not email:
-#         return JsonResponse ({'error': ' los campos de username y email son obligatorios'},
-#                              status=400)
-#     try:
-#         user = User.objects.create(username= username, email = email, age = age)
-#     except IntegrityError:
-#         return JsonResponse({'error': 'el ususario con est eemail ya existe'},
-#                             status = 400)
-#     return JsonResponse(
-#         {
-#             'message': 'User Created',
-#             'user':{
-#                 'id':user.id,
-#                 'username': user.username,
-#                 'email': user.email,
-#                 'age': user.age,
-#             }
-#         }, status = 201
-#     )
+        if not result['success']:
+            return Response(response_data, status=status.HTTP_404_NOT_FOUND)
+
+        return Response(response_data, status=status.HTTP_200_OK)
