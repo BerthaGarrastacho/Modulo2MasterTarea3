@@ -1,9 +1,9 @@
 from django.urls import path
-from .views import UserListaAPIView
+from .views import UserListaAPIView, UserDetailAPIView
 
 urlpatterns = [
     path('', UserListaAPIView.as_view(), name='users_list'),
-    path('<int:pk>/', UserListaAPIView.as_view(), name='users_detail'),
+    path('<int:pk>/', UserDetailAPIView.as_view(), name='users_detail'),
 
 # no usar - modelo viejo
     # path('', users_view, name='users_view'),
