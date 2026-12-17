@@ -1,0 +1,38 @@
+# =============================================================
+# Dependencias del proyecto: API REST con Django
+# Python: 3.9
+#
+# Instalar:    pip install -r requieremets.txt
+# Ver lo instalado en el entorno:    pip freeze
+# =============================================================
+
+
+# --- Framework principal -------------------------------------
+# Servidor, rutas, modelos y migraciones
+Django==4.2.30
+
+
+# --- API REST ------------------------------------------------
+# APIView, Response y serializers
+djangorestframework==3.16.1
+
+
+# --- Variables de entorno ------------------------------------
+# Lee las claves del archivo .env
+python-dotenv==1.2.1
+
+
+# --- Peticiones HTTP -----------------------------------------
+# Para consumir APIs externas desde Python
+requests==2.32.5
+
+
+# --- Opcionales (quitar el # para activarlos) ----------------
+# Evita el aviso NotOpenSSLWarning en Mac
+# urllib3<2
+
+
+# --- Desarrollo y pruebas ------------------------------------
+# Agregar aquí las herramientas que no se usan en producción
+# pytest
+# pytest-django
