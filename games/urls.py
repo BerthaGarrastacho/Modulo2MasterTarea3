@@ -1,7 +1,8 @@
 from django.urls import path
-# from .views import UserListaAPIView, UserDetailAPIViewPK
+from .views import GamesListaAPIView, GenresAPIView, GamesByGenreAPIView
 
 urlpatterns = [
-    # path('', UserListaAPIView.as_view(), name='users_list'),
-    # path('<int:pk>/', UserDetailAPIViewPK.as_view(), name='users_detail'),
+    path('', GamesListaAPIView.as_view(), name='games_list'),
+    path('genres/', GenresAPIView.as_view(), name='genres_list'),
+    path('genres/<str:genre>/', GamesByGenreAPIView.as_view(), name='games_by_genre'),
 ]
