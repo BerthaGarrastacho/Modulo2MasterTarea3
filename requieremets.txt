@@ -27,6 +27,11 @@ PyMySQL[rsa]==1.2.4
 python-dotenv==1.2.1
 
 
+# --- API de Twitch -------------------------------------------
+# Cliente de la API Helix, OAuth y EventSub (asíncrono)
+twitchAPI==4.6.1
+
+
 # --- Peticiones HTTP -----------------------------------------
 # Para consumir APIs externas desde Python
 requests==2.32.5
