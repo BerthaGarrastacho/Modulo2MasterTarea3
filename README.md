@@ -337,6 +337,37 @@ El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola ve
 }
 ```
 
+## 5.8. Flujo de trabajo recomendado
+
+Crear un usuario completo con favoritos:
+
+```bash
+# 1. Crear usuario
+POST /users/
+Body: {
+    "name": "Juan Pérez",
+    "username": "juanperez",
+    "email": "juan@example.com"
+}
+# Respuesta: 201 Created, con el usuario creado
+
+# 2. Obtener el ID del usuario (supongamos id=10)
+
+# 3. Agregar juegos favoritos
+POST /users/10/games/
+Body: [1, 2, 5]
+# Respuesta: 201 Created con games_added: [1, 2, 5]
+
+# 4. Agregar canales favoritos
+POST /users/10/channels/
+Body: [10, 15]
+# Respuesta: 201 Created con channels_added: [10, 15]
+
+# 5. Ver usuario con sus favoritos
+GET /users/10/
+# Respuesta: 200 OK con favorite_games, favorite_games_genres y favorite_channels
+```
+
 ### 5.7. Rutas de práctica
 
 | Método | Ruta | Descripción |
@@ -350,7 +381,31 @@ El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola ve
 
 Con el servidor en marcha, `python hello_worlds.py` prueba las dos primeras.
 
-## 6. Modelo de datos
+## 7. Modelos y relaciones
+
+### 7.1. Claves compuestas en las relaciones
+
+Las tablas `users_games` y `users_channels` tienen claves primarias compuestas:
+
+```
+users_games: PRIMARY KEY (user_id, game_id)
+users_channels: PRIMARY KEY (user_id, channel_id)
+```
+
+Esto evita duplicados: no puedes agregar el mismo juego dos veces al mismo usuario. Django maneja esto con `unique_together` en el modelo y `get_or_create()` en el servicio.
+
+**Consulta equivalente en SQL:**
+```sql
+SELECT * FROM users_games WHERE user_id = 6 AND game_id = 5;
+```
+
+### 7.2. Devoluciones de None vs listas vacías
+
+- `favorite_games: []` — El usuario existe pero no tiene juegos favoritos.
+- `favorite_games: null` (en algunas respuestas de error) — Error o dato no disponible.
+- `GET /users/999/` — 404, el usuario no existe (no es `null`).
+
+## 8. Modelo de datos
 
 ### 6.1. Base de datos MySQL
 
@@ -406,7 +461,7 @@ Los tres modelos apuntan a las tablas anteriores y usan `managed = False`.
 
 La tabla `users_games` tiene clave primaria compuesta, que Django 4.2 no admite. `UserGame` declara `user` como clave primaria y añade `unique_together` sobre `user` y `game_id`; por eso sus filas se manipulan siempre filtrando por los dos campos.
 
-## 7. Consultas SQL en MySQL
+## 9. Consultas SQL en MySQL
 
 [test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`. La API usa `users`, `games` y `users_games`; `channels` y `users_channels` todavía no se usan desde Django.
 
@@ -420,7 +475,31 @@ Conexión desde DBeaver: host `localhost`, puerto `3306`, con la base de datos, 
 
 Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan que existan las demás, y repetir las inserciones de datos da `Duplicate entry`.
 
-## 8. Cambios recientes
+## 10. Rendimiento y consideraciones
+
+### N+1 queries en `GET /users/`
+
+Cada usuario dispara dos consultas adicionales: una por sus juegos favoritos, otra por sus canales. Con 100 usuarios son 200 consultas extra.
+
+```python
+# Mejora futura: usar select_related() o prefetch_related()
+users = User.objects.prefetch_related('usergame_set', 'userchannel_set')
+```
+
+### Límites de Twitch
+
+- **Rate limit:** 120 peticiones por minuto por cliente.
+- **Duración del token:** El token de aplicación (`client_credentials`) es válido durante ~60 días.
+- **Caducidad:** Si el token caduca, `GET /twitch/streamers/...` responde 502.
+
+### Mejoras recomendadas
+
+1. Cachear el token de Twitch en lugar de pedir uno en cada petición.
+2. Usar `select_related()` y `prefetch_related()` para evitar N+1 queries.
+3. Agregar índices en `user_id` y `game_id` en la tabla `users_games`.
+4. Validar que los IDs en el body sean números (hoy puede causar un 500).
+
+## 12. Cambios recientes
 
 - ✅ **Canales favoritos:** agregar, consultar, como los juegos. Endpoints `/users/{id}/channels/`.
 - ✅ **Usuarios con favoritos:** `GET /users/` y `GET /users/{id}/` incluyen `favorite_channels`, `favorite_games` y `favorite_games_genres`.
@@ -429,25 +508,39 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 - ✅ **Capa de servicios** en `users`, `games`, `channels` y `twitch`.
 - ✅ **CRUD de usuarios** conectado a MySQL; `email` es único.
 
-## 9. Pendientes
+## 13. Pendientes
 
-- **Paginación** en los listados de juegos y canales (en desarrollo).
-- **`username` único**, además del `email`.
-- **Juegos:** faltan crear, actualizar y eliminar.
-- **Canales:** sin endpoints, ni para `channels` ni para `users_channels`.
-- **Validación de IDs:** una lista con elementos que no son números enteros (por ejemplo `["a"]` u objetos) no se valida y puede producir un error 500.
-- **Limpieza:** quitar `api_view/` y `hello_worlds.py`.
+- **Paginación** en los listados de juegos y canales (en desarrollo).**PENDIENTE**
+- **`username` único**, además del `email`.**PENDIENTE**
+- **Validación de IDs:** una lista con elementos que no son números enteros (por ejemplo `["a"]` u objetos) no se valida y puede producir un error 500. **PENDIENTE ANALIZAR**
+- **Limpieza:** quitar `api_view/` y `hello_worlds.py`.**PENDIENTE**
 - **Pruebas:** no hay pruebas automatizadas.
 - **Autenticación:** no incluida.
 
-## 10. Referencias
+## 11. Troubleshooting: errores comunes
+
+| Error | Causa | Solución |
+|---|---|---|
+| `RuntimeError: ... doesn't end in a slash` | URL sin barra final | Agregar `/` al final: `/users/6/` |
+| `500 error al enviar lista con strings` | Los IDs deben ser números | Enviar `[1, 2, 3]` no `["1", "2", "3"]` |
+| `404 Not Found` en `/users/999/` | El usuario no existe | Verificar el ID con `GET /users/` |
+| `400 Bad Request` | Body inválido o formato incorrecto | Revisar que sea una lista: `[1, 2, 3]` |
+| `502 Bad Gateway` en `/twitch/...` | Twitch no responde o credenciales inválidas | Verificar `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` |
+| `TypeError: 'staticmethod' object is not callable` | Decorador `@staticmethod` duplicado | Revisar definición del método |
+
+**Verificar estado:**
+- Para usuarios: `GET /users/` lista todos.
+- Para canales: `GET /channels/` lista todos.
+- Para Twitch: `GET /twitch/status/` comprueba autenticación.
+
+## 14. Referencias
 
 - [Django 4.2](https://docs.djangoproject.com/en/4.2/)
 - [Django REST Framework](https://www.django-rest-framework.org/)
 - [Docker Compose](https://docs.docker.com/compose/)
 - [python-dotenv](https://saurabh-kumar.com/python-dotenv/)
 
-## 11. Declaración de uso de herramientas de IA
+## 15. Declaración de uso de herramientas de IA
 
 Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthropic), utilizado desde Claude Code en VS Code.
 
