@@ -25,3 +25,15 @@ class UserGame(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - Game {self.game_id}"
+
+class UserChannel(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, primary_key=True)
+    channel_id = models.IntegerField()
+
+    class Meta:
+        db_table = 'users_channels'
+        managed = False
+        unique_together = ('user', 'channel_id')
+
+    def __str__(self):
+        return f"{self.user.username} - Game {self.channel_id}"

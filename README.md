@@ -414,3 +414,9 @@ Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthrop
 **Límites de la verificación:** el CRUD inicial de usuarios se comprobó con el cliente de pruebas de Django y una base de datos en memoria, no con una suite automatizada. Los endpoints de juegos y favoritos se documentaron a partir del código. El asistente no ejecutó las consultas SQL en MySQL.
 
 **Responsabilidad:** la autora es responsable del contenido, del comportamiento del código y de la documentación entregada.
+
+
+## 12. Observaciones
+- ME ENCANTA EL DELETE!!!! Ya he tenido que borrar todas las tablas, 2 veces. Le esto cogiendo un ASCOOO a las jodidas rutas!!!
+- Bien por ti por haber creado el queries.sql. Es lo mejor que has aprendido, después de dominar el triangulo de la exposición.
+- Django es muy pesado con la barra final de las URLS. Pero MUUUUUUUUUUUUUUUUY PESADO! 

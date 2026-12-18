@@ -45,7 +45,9 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'api_view',
     'users',
-    'games'
+    'games',
+    'channels',
+    'twitch',
 ]
 
 MIDDLEWARE = [

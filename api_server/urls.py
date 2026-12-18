@@ -6,4 +6,6 @@ urlpatterns = [
     path('api-view/', include('api_view.urls')),
     path('users/', include('users.urls')),
     path('games/', include('games.urls')),
+    path('channels/', include('channels.urls')),
+    path('twitch/', include('twitch.urls')),
 ]
