@@ -106,7 +106,29 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-### 4.3. Conexión de Django con MySQL
+### 4.3. Superusuario para acceder al admin
+
+Para acceder al panel de administración (`/admin/`), necesitas crear un superusuario:
+
+```bash
+python manage.py createsuperuser
+```
+
+Te pedirá:
+- **Username**: nombre de usuario (ejemplo: `admin`)
+- **Email**: correo (ejemplo: `admin@example.com`)
+- **Password**: contraseña (mínimo 8 caracteres, no puede ser muy simple)
+
+Luego accede a:
+```
+http://localhost:8000/admin/
+```
+
+E ingresa con las credenciales que creaste.
+
+**Nota:** Las credenciales se guardan en la base de datos MySQL, no en `.env`.
+
+### 4.5. Conexión de Django con MySQL
 
 La conexión usa estos archivos:
 
