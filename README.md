@@ -5,14 +5,14 @@
 | Campo | Descripción |
 |---|---|
 | Nombre del proyecto | Tarea 3 Módulo 2 |
-| Versión | 0.0.3 |
+| Versión | 0.0.4 |
 | Fecha de inicio | 15 de diciembre de 2026 |
-| Última actualización | 17 de diciembre de 2026 |
-| Estado | API de usuarios, juegos favoritos y consulta de juegos |
+| Última actualización | 18 de diciembre de 2026 |
+| Estado | API de usuarios y canales con favoritos; API Twitch; consulta de juegos |
 | Autor(es) | Bertha I. Garrastacho Reyes |
 | Repositorio | https://github.com/BerthaGarrastacho/Modulo2MasterTarea3.git |
 
-API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporciona un CRUD de usuarios, la gestión de sus juegos favoritos y la consulta de juegos y géneros, conectado a MySQL. Incluye rutas de práctica sobre peticiones HTTP.
+API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporciona un CRUD de usuarios, la gestión de sus juegos y canales favoritos, consulta de juegos y géneros, e integración con la API de Twitch para obtener información de streamers. Conectado a MySQL. Incluye rutas de práctica sobre peticiones HTTP.
 
 ## 2. Tecnologías
 
@@ -24,6 +24,7 @@ API REST desarrollada con **Django 4.2** y **Django REST Framework**. Proporcion
 | MySQL (Docker) | Base de datos de Django y de las consultas SQL de práctica |
 | PyMySQL | Conector entre Django y MySQL |
 | python-dotenv | Carga de variables desde `.env` |
+| twitchAPI | Cliente de la API Helix de Twitch, OAuth y EventSub (asíncrono) |
 
 Herramientas: VS Code, Git y GitHub, Postman, DBeaver.
 
@@ -33,8 +34,10 @@ Herramientas: VS Code, Git y GitHub, Postman, DBeaver.
 Modulo2MasterTarea3/
 ├── api_server/          # Configuración del proyecto (settings y rutas principales)
 ├── api_view/            # Rutas de práctica: parámetros, body y métodos HTTP. Se usa para testear cosas, OJO hay que quitarla.
-├── users/               # Usuarios y juegos favoritos: modelos, servicio, serializer, vistas y rutas
-├── games/               # Juegos y géneros: modelo, servicio, serializer, vistas y rutas
+├── users/               # Usuarios y canales/juegos favoritos: modelos, servicio, vistas y rutas
+├── games/               # Juegos y géneros: modelo, servicio, vistas y rutas
+├── channels/            # Canales: modelo, servicio, serializer, vistas y rutas
+├── twitch/              # Integración con API de Twitch: servicio y vistas
 ├── test/queries.sql     # Consultas SQL para MySQL
 ├── hello_worlds.py      # Cliente de prueba con requests Se usa para testear cosas, OJO hay que quitarla.
 ├── docker-compose.yml   # Contenedor de MySQL
@@ -43,7 +46,7 @@ Modulo2MasterTarea3/
 └── manage.py
 ```
 
-La lógica de acceso a datos está en la capa de servicios (`users/service.py` y `games/services.py`); las vistas reciben la petición y construyen la respuesta.
+La lógica de acceso a datos está en la capa de servicios (`users/service.py`, `games/services.py`, `channels/services.py` y `twitch/services.py`); las vistas reciben la petición y construyen la respuesta. Los servicios retornan diccionarios (no QuerySets) para más control sobre la respuesta.
 
 ## 4. Instalación
 
@@ -236,9 +239,47 @@ A tener en cuenta:
 
 | Método | Ruta | Body | Descripción | Estado |
 |---|---|---|---|---|
-| GET | `/users/{id}/games/` | — | Lista los favoritos del usuario | 200, 404 |
-| POST | `/users/{id}/` | `[1, 2, 3]` | Agrega favoritos | 201, 400, 404 |
-| DELETE | `/users/{id}/games/` | `[1, 2, 3]` | Quita favoritos (no elimina el usuario) | 200, 400, 404 |
+| GET | `/users/{id}/games/` | — | Lista los juegos favoritos | 200, 404 |
+| POST | `/users/{id}/` | `[1, 2, 3]` | Agrega juegos favoritos | 201, 400, 404 |
+| DELETE | `/users/{id}/games/` | `[1, 2, 3]` | Quita juegos favoritos | 200, 400, 404 |
+
+### 5.3. Canales favoritos
+
+| Método | Ruta | Body | Descripción | Estado |
+|---|---|---|---|---|
+| GET | `/users/{id}/channels/` | — | Lista los canales favoritos | 200, 404 |
+| POST | `/users/{id}/channels/` | `[1, 2, 3]` | Agrega canales favoritos | 201, 400, 404 |
+
+### 5.4. Twitch (streamers en directo)
+
+| Método | Ruta | Descripción | Estado |
+|---|---|---|---|
+| GET | `/twitch/status/` | Verifica la conexión con Twitch | 200, 502 |
+| GET | `/twitch/streamers/{login}/` | Obtiene info del streamer (en directo o no) | 200, 404, 502 |
+
+Respuesta de `/twitch/streamers/ibai/`:
+
+```json
+{
+    "message": "Streamer encontrado",
+    "streamer": {
+        "id": "26936415",
+        "login": "ibai",
+        "display_name": "ibai",
+        "is_live": true,
+        "stream": {
+            "title": "TÍTULO DEL STREAM",
+            "game_name": "Just Chatting",
+            "viewer_count": 15000,
+            "started_at": "2026-12-18T14:30:00Z"
+        }
+    }
+}
+```
+
+**Credenciales:** Requiere `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` en `.env` (ver sección 4.1).
+
+### 5.5. Juegos y géneros
 
 El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola vez y se avisa en la respuesta.
 
@@ -278,7 +319,7 @@ El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola ve
 }
 ```
 
-### 5.3. Juegos y géneros
+### 5.6. Juegos y géneros
 
 | Método | Ruta | Descripción | Estado |
 |---|---|---|---|
@@ -296,7 +337,7 @@ El body es una lista de IDs de juegos. Los IDs repetidos se procesan una sola ve
 }
 ```
 
-### 5.4. Rutas de práctica
+### 5.7. Rutas de práctica
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -381,15 +422,16 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 
 ## 8. Cambios recientes
 
-- ✅ **Juegos favoritos:** agregar, consultar y quitar, con aviso de IDs repetidos, inexistentes o que no estaban en favoritos.
-- ✅ **Usuarios con favoritos:** `GET /users/` y `GET /users/{id}/` incluyen `favorite_games` y `favorite_games_genres`.
-- ✅ **Juegos y géneros:** endpoints de consulta.
-- ✅ **Capa de servicios** en `users` y `games`.
+- ✅ **Canales favoritos:** agregar, consultar, como los juegos. Endpoints `/users/{id}/channels/`.
+- ✅ **Usuarios con favoritos:** `GET /users/` y `GET /users/{id}/` incluyen `favorite_channels`, `favorite_games` y `favorite_games_genres`.
+- ✅ **API de Twitch:** `GET /twitch/streamers/{login}/` obtiene info del streamer (en directo o no).
+- ✅ **Verificación de conexión:** `GET /twitch/status/` comprueba autenticación con Twitch.
+- ✅ **Capa de servicios** en `users`, `games`, `channels` y `twitch`.
 - ✅ **CRUD de usuarios** conectado a MySQL; `email` es único.
 
 ## 9. Pendientes
 
-- **Paginación** en los listados de juegos y canales.
+- **Paginación** en los listados de juegos y canales (en desarrollo).
 - **`username` único**, además del `email`.
 - **Juegos:** faltan crear, actualizar y eliminar.
 - **Canales:** sin endpoints, ni para `channels` ni para `users_channels`.
