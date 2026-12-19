@@ -1,28 +1,83 @@
 import os
+import asyncio
 
 from asgiref.sync import async_to_sync
 from twitchAPI.twitch import Twitch
 
 
 class TwitchService:
+    _client = None
+    _game_cache = {}
+
+    @classmethod
+    async def _get_client(cls):
+        if cls._client is None:
+            cls._client = await Twitch(
+                os.environ['TWITCH_CLIENT_ID'],
+                os.environ['TWITCH_CLIENT_SECRET'],
+            )
+            await cls._client.authenticate_app([])
+        return cls._client
+
+    @classmethod
+    async def _close_client(cls):
+        if cls._client:
+            await cls._client.close()
+            cls._client = None
+
     @staticmethod
-    async def _new_client():
-        twitch = await Twitch(
-            os.environ['TWITCH_CLIENT_ID'],
-            os.environ['TWITCH_CLIENT_SECRET'],
-        )
-        await twitch.authenticate_app([])
-        return twitch
+    async def _retry_call(coro, max_retries=3, delay=1):
+        for attempt in range(max_retries):
+            try:
+                return await coro
+            except Exception as e:
+                if attempt == max_retries - 1:
+                    raise
+                await asyncio.sleep(delay * (2 ** attempt))
+
+    @staticmethod
+    def _format_stream(stream):
+        return {
+            'login': stream.user_login,
+            'display_name': stream.user_name,
+            'title': stream.title,
+            'game_name': stream.game_name,
+            'viewer_count': stream.viewer_count,
+            'started_at': stream.started_at,
+            'game_id': stream.game_id,
+        }
+
+    @staticmethod
+    def _format_user_stream(user, stream=None):
+        return {
+            'id': user.id,
+            'login': user.login,
+            'display_name': user.display_name,
+            'description': user.description,
+            'profile_image_url': user.profile_image_url,
+            'broadcaster_type': user.broadcaster_type,
+            'created_at': user.created_at,
+            'is_live': stream is not None,
+            'stream': None if stream is None else {
+                'title': stream.title,
+                'game_name': stream.game_name,
+                'viewer_count': stream.viewer_count,
+                'started_at': stream.started_at,
+            },
+        }
 
     @staticmethod
     async def _check_connection():
-        twitch = await TwitchService._new_client()
+        twitch = await TwitchService._get_client()
         try:
-            async for user in twitch.get_users(logins=['twitch']):
-                return {'authenticated': True, 'test_user': user.display_name}
-            return {'authenticated': True, 'test_user': None}
-        finally:
-            await twitch.close()
+            users = [u async for u in twitch.get_users(logins=['twitch'])]
+            test_user = users[0] if users else None
+            return {
+                'authenticated': True,
+                'test_user': test_user.display_name if test_user else None
+            }
+        except Exception:
+            raise
 
     @staticmethod
     def check_connection():
@@ -37,146 +92,8 @@ class TwitchService:
         return async_to_sync(TwitchService._fetch_streamers)(logins)
 
     @staticmethod
-    async def _fetch_streamer(login):
-        twitch = await Twitch(
-            os.environ['TWITCH_CLIENT_ID'],
-            os.environ['TWITCH_CLIENT_SECRET'],
-        )
-        try:
-            await twitch.authenticate_app([])
-
-            user = None
-            async for u in twitch.get_users(logins=[login]):
-                user = u
-            if user is None:
-                return None
-
-            stream = None
-            async for s in twitch.get_streams(user_id=[user.id]):
-                stream = s
-
-            return {
-                'id': user.id,
-                'login': user.login,
-                'display_name': user.display_name,
-                'description': user.description,
-                'profile_image_url': user.profile_image_url,
-                'broadcaster_type': user.broadcaster_type,
-                'created_at': user.created_at,
-                'is_live': stream is not None,
-                'stream': None if stream is None else {
-                    'title': stream.title,
-                    'game_name': stream.game_name,
-                    'viewer_count': stream.viewer_count,
-                    'started_at': stream.started_at,
-                },
-            }
-        finally:
-            await twitch.close()
-
-    @staticmethod
-    async def _fetch_streamers(logins):
-        twitch = await Twitch(
-            os.environ['TWITCH_CLIENT_ID'],
-            os.environ['TWITCH_CLIENT_SECRET'],
-        )
-        try:
-            await twitch.authenticate_app([])
-
-            users = {}
-            async for u in twitch.get_users(logins=logins):
-                users[u.login] = u
-
-            streams = {}
-            if users:
-                async for s in twitch.get_streams(user_id=[u.id for u in users.values()]):
-                    streams[s.user_id] = s
-
-            found = []
-            for login in logins:
-                user = users.get(login)
-                if user is None:
-                    continue
-                stream = streams.get(user.id)
-                found.append({
-                    'id': user.id,
-                    'login': user.login,
-                    'display_name': user.display_name,
-                    'description': user.description,
-                    'profile_image_url': user.profile_image_url,
-                    'broadcaster_type': user.broadcaster_type,
-                    'created_at': user.created_at,
-                    'is_live': stream is not None,
-                    'stream': None if stream is None else {
-                        'title': stream.title,
-                        'game_name': stream.game_name,
-                        'viewer_count': stream.viewer_count,
-                        'started_at': stream.started_at,
-                    },
-                })
-            return found
-        finally:
-            await twitch.close()
-
-    @staticmethod
     def get_live_channels(logins):
         return async_to_sync(TwitchService._fetch_live)(logins)
-
-    @staticmethod
-    async def _fetch_live(logins):
-        twitch = await Twitch(
-            os.environ['TWITCH_CLIENT_ID'],
-            os.environ['TWITCH_CLIENT_SECRET'],
-        )
-        try:
-            await twitch.authenticate_app([])
-
-            live = []
-            async for s in twitch.get_streams(user_login=logins, first=100):
-                live.append({
-                    'login': s.user_login,
-                    'display_name': s.user_name,
-                    'title': s.title,
-                    'game_name': s.game_name,
-                    'viewer_count': s.viewer_count,
-                    'started_at': s.started_at,
-                    'language': s.language,
-                })
-            return live
-        finally:
-            await twitch.close()
-
-    @staticmethod
-    async def _fetch_game_id(game_name):
-        twitch = await TwitchService._new_client()
-        try:
-            async for category in twitch.search_categories(query=game_name):
-                return category.id
-            return None
-        finally:
-            await twitch.close()
-
-    @staticmethod
-    async def _fetch_streams_by_games(game_ids):
-        if not game_ids:
-            return []
-
-        twitch = await TwitchService._new_client()
-        try:
-            streams = []
-            async for s in twitch.get_streams(game_id=game_ids, first=100):
-                streams.append({
-                    'login': s.user_login,
-                    'display_name': s.user_name,
-                    'title': s.title,
-                    'game_name': s.game_name,
-                    'viewer_count': s.viewer_count,
-                    'started_at': s.started_at,
-                    'game_id': s.game_id,
-                })
-            return streams
-        finally:
-            await twitch.close()
 
     @staticmethod
     def get_live_streams_by_games(game_ids):
@@ -185,3 +102,75 @@ class TwitchService:
     @staticmethod
     def search_game(game_name):
         return async_to_sync(TwitchService._fetch_game_id)(game_name)
+
+    @staticmethod
+    async def _fetch_streamer(login):
+        twitch = await TwitchService._get_client()
+
+        users = [u async for u in twitch.get_users(logins=[login])]
+        user = users[0] if users else None
+        if user is None:
+            return None
+
+        streams = [s async for s in twitch.get_streams(user_id=[user.id])]
+        stream = streams[0] if streams else None
+
+        return TwitchService._format_user_stream(user, stream)
+
+    @staticmethod
+    async def _fetch_streamers(logins):
+        twitch = await TwitchService._get_client()
+
+        users = {}
+        async for u in twitch.get_users(logins=logins):
+            users[u.login] = u
+
+        streams = {}
+        if users:
+            async for s in twitch.get_streams(user_id=[u.id for u in users.values()]):
+                streams[s.user_id] = s
+
+        found = []
+        for login in logins:
+            user = users.get(login)
+            if user is None:
+                continue
+            stream = streams.get(user.id)
+            found.append(TwitchService._format_user_stream(user, stream))
+        return found
+
+    @staticmethod
+    async def _fetch_live(logins):
+        twitch = await TwitchService._get_client()
+
+        live = []
+        async for s in twitch.get_streams(user_login=logins, first=100):
+            stream_data = TwitchService._format_stream(s)
+            stream_data['language'] = s.language  # Campo adicional para live
+            live.append(stream_data)
+        return live
+
+    @staticmethod
+    async def _fetch_game_id(game_name):
+        # Verificar cache primero
+        if game_name in TwitchService._game_cache:
+            return TwitchService._game_cache[game_name]
+
+        twitch = await TwitchService._get_client()
+        categories = [c async for c in twitch.search_categories(query=game_name)]
+        game_id = categories[0].id if categories else None
+
+        # Guardar en cache
+        TwitchService._game_cache[game_name] = game_id
+        return game_id
+
+    @staticmethod
+    async def _fetch_streams_by_games(game_ids):
+        if not game_ids:
+            return []
+
+        twitch = await TwitchService._get_client()
+        streams = []
+        async for s in twitch.get_streams(game_id=game_ids, first=100):
+            streams.append(TwitchService._format_stream(s))
+        return streams
