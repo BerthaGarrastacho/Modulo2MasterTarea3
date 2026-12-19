@@ -1,7 +1,9 @@
 from django.urls import path
-from .views import TwitchStatusAPIView, StreamerAPIView
+from .views import TwitchStatusAPIView, StreamerAPIView, UserDetailChannelsInfoAPIView, UserDetailChannelsOnviveInfoAPIView
 
 urlpatterns = [
     path('status/', TwitchStatusAPIView.as_view(), name='twitch_status'),
     path('streamers/<str:login>/', StreamerAPIView.as_view(), name='twitch_streamer'),
+    path('users/<int:pk>/channels/info/', UserDetailChannelsInfoAPIView.as_view(), name='twitch_user_channels_info'),
+    path('users/<int:pk>/channels-onlive', UserDetailChannelsOnviveInfoAPIView.as_view(), name='twitch_user_channels_info'),
 ]
