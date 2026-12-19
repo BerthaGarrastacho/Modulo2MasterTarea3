@@ -118,3 +118,70 @@ class TwitchService:
         finally:
             await twitch.close()
 
+    @staticmethod
+    def get_live_channels(logins):
+        return async_to_sync(TwitchService._fetch_live)(logins)
+
+    @staticmethod
+    async def _fetch_live(logins):
+        twitch = await Twitch(
+            os.environ['TWITCH_CLIENT_ID'],
+            os.environ['TWITCH_CLIENT_SECRET'],
+        )
+        try:
+            await twitch.authenticate_app([])
+
+            live = []
+            async for s in twitch.get_streams(user_login=logins, first=100):
+                live.append({
+                    'login': s.user_login,
+                    'display_name': s.user_name,
+                    'title': s.title,
+                    'game_name': s.game_name,
+                    'viewer_count': s.viewer_count,
+                    'started_at': s.started_at,
+                    'language': s.language,
+                })
+            return live
+        finally:
+            await twitch.close()
+
+    @staticmethod
+    async def _fetch_game_id(game_name):
+        twitch = await TwitchService._new_client()
+        try:
+            async for category in twitch.search_categories(query=game_name):
+                return category.id
+            return None
+        finally:
+            await twitch.close()
+
+    @staticmethod
+    async def _fetch_streams_by_games(game_ids):
+        if not game_ids:
+            return []
+
+        twitch = await TwitchService._new_client()
+        try:
+            streams = []
+            async for s in twitch.get_streams(game_id=game_ids, first=100):
+                streams.append({
+                    'login': s.user_login,
+                    'display_name': s.user_name,
+                    'title': s.title,
+                    'game_name': s.game_name,
+                    'viewer_count': s.viewer_count,
+                    'started_at': s.started_at,
+                    'game_id': s.game_id,
+                })
+            return streams
+        finally:
+            await twitch.close()
+
+    @staticmethod
+    def get_live_streams_by_games(game_ids):
+        return async_to_sync(TwitchService._fetch_streams_by_games)(game_ids)
+
+    @staticmethod
+    def search_game(game_name):
+        return async_to_sync(TwitchService._fetch_game_id)(game_name)
