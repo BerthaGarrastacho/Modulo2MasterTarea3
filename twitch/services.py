@@ -102,7 +102,15 @@ class TwitchService:
     @staticmethod
     def search_game(game_name):
         return async_to_sync(TwitchService._fetch_game_id)(game_name)
+    
+    @staticmethod
+    def search_categories_by_genre(genre):
+        return async_to_sync(TwitchService._search_categories)(genre)
 
+    @staticmethod
+    def get_top_streams_by_genre(genre, limit=10):
+        return async_to_sync(TwitchService._top_streams_by_genre)(genre, limit)
+    
     @staticmethod
     async def _fetch_streamer(login):
         twitch = await TwitchService._get_client()
@@ -174,3 +182,47 @@ class TwitchService:
         async for s in twitch.get_streams(game_id=game_ids, first=100):
             streams.append(TwitchService._format_stream(s))
         return streams
+
+    @staticmethod
+    async def _search_categories(genre):
+        twitch = await TwitchService._get_client()
+        
+        categories = []
+        async for category in twitch.search_categories(query=genre):
+            categories.append({
+                'id': category.id,
+                'name': category.name,
+                'box_art_url': category.box_art_url,
+            })
+        return categories
+
+    @staticmethod
+    async def _top_streams_by_genre(genre, limit=10):
+        """Top `limit` streams en vivo (por espectadores) de las categorías cuyo
+        nombre coincide con `genre`. Twitch admite máx. 100 game_id por petición,
+        así que se cruzan con el top 100 de categorías más vistas."""
+        twitch = await TwitchService._get_client()
+
+        matching = {c.id async for c in twitch.search_categories(query=genre)}
+        if not matching:
+            return {'categories_found': 0, 'streams': []}
+
+        # Top 100 categorías por espectadores (get_top_games ya viene ordenado)
+        top_ids, seen = [], 0
+        async for g in twitch.get_top_games(first=100):
+            seen += 1
+            if g.id in matching:
+                top_ids.append(g.id)
+            if seen >= 100:
+                break
+
+        if not top_ids:
+            return {'categories_found': len(matching), 'streams': []}
+
+        # Twitch devuelve los streams ordenados por espectadores (desc): cortar en `limit`
+        streams = []
+        async for s in twitch.get_streams(game_id=top_ids, first=100):
+            streams.append(TwitchService._format_stream(s))
+            if len(streams) >= limit:
+                break
+        return {'categories_found': len(matching), 'streams': streams}
