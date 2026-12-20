@@ -19,22 +19,6 @@ class TwitchService:
             await cls._client.authenticate_app([])
         return cls._client
 
-    @classmethod
-    async def _close_client(cls):
-        if cls._client:
-            await cls._client.close()
-            cls._client = None
-
-    @staticmethod
-    async def _retry_call(coro, max_retries=3, delay=1):
-        for attempt in range(max_retries):
-            try:
-                return await coro
-            except Exception as e:
-                if attempt == max_retries - 1:
-                    raise
-                await asyncio.sleep(delay * (2 ** attempt))
-
     @staticmethod
     def _format_stream(stream):
         return {

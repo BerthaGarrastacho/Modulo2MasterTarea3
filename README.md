@@ -5,14 +5,14 @@
 | Campo | Descripción |
 |---|---|
 | Nombre del proyecto | Tarea 3 Módulo 2 |
-| Versión | 0.0.5 |
+| Versión | 0.0.6 |
 | Fecha de inicio | 15 de diciembre de 2026 |
-| Última actualización | 18 de diciembre de 2026 |
+| Última actualización | 20 de diciembre de 2026 |
 | Estado | API de usuarios con juegos y canales favoritos, CRUD de juegos, consulta de canales e integración con Twitch |
 | Autor(es) | Bertha I. Garrastacho Reyes |
 | Repositorio | https://github.com/BerthaGarrastacho/Modulo2MasterTarea3.git |
 
-API REST desarrollada con **Django 4.2** y **Django REST Framework**, conectada a MySQL. Proporciona un CRUD de usuarios y de juegos, la gestión de los juegos y canales favoritos de cada usuario, la consulta de canales y géneros, y una integración con la API de Twitch para consultar streamers. Incluye una página de inicio (`/`), una página de documentación (`/docs/`) y rutas de práctica sobre peticiones HTTP.
+API REST desarrollada con **Django 4.2** y **Django REST Framework**, conectada a MySQL. Proporciona un CRUD de usuarios y de juegos, la gestión de los juegos y canales favoritos de cada usuario, la consulta de canales y géneros, y una integración con la API de Twitch para consultar streamers y streams en directo, también a partir de los favoritos de cada usuario. Incluye una página de inicio (`/`) y una página de documentación (`/docs/`).
 
 ## 2. Tecnologías
 
@@ -33,16 +33,16 @@ Herramientas: VS Code, Git y GitHub, Postman, DBeaver.
 ```text
 Modulo2MasterTarea3/
 ├── api_server/          # Configuración (settings), rutas principales y vistas de / y /docs/
-├── api_view/            # Rutas de práctica: parámetros, body y métodos HTTP. Se usa para testear cosas, OJO hay que quitarla.
 ├── users/               # Usuarios y sus favoritos: modelos, servicio, serializer, vistas y rutas
 ├── games/               # Juegos y géneros: modelo, servicio, serializer, vistas y rutas
 ├── channels/            # Canales: modelo, servicio, serializer, vistas y rutas
 ├── twitch/              # Integración con la API de Twitch: servicio, vistas y rutas
 ├── templates/           # Páginas HTML: home.html y docs.html
-├── test/queries.sql     # Consultas SQL para MySQL
-├── hello_worlds.py      # Cliente de prueba con requests Se usa para testear cosas, OJO hay que quitarla.
+├── modelation-db/       # queries.sql: esquema y datos para MySQL
+├── requests/            # Colección de Postman con las peticiones de la API
 ├── docker-compose.yml   # Contenedor de MySQL
 ├── requieremets.txt     # Dependencias
+├── .vscode/launch.json  # Configuraciones de depuración de VS Code
 ├── .env.example         # Plantilla de variables de entorno
 └── manage.py
 ```
@@ -98,9 +98,15 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Las tablas `users`, `games`, `channels`, `users_games` y `users_channels` **no las crea `migrate`** (`managed = False`). Antes de usar la API hay que ejecutar [test/queries.sql](test/queries.sql) en la base de datos (ver sección 8).
+Las tablas `users`, `games`, `channels`, `users_games` y `users_channels` **no las crea `migrate`** (`managed = False`). Antes de usar la API hay que ejecutar [modelation-db/queries.sql](modelation-db/queries.sql) en la base de datos (ver sección 8).
 
 El servidor queda en `http://localhost:8000/`. Se detiene con `Control + C`.
+
+`ALLOWED_HOSTS` está vacío: con `DJANGO_DEBUG=True` solo se aceptan peticiones locales, y con `False` `runserver` no arranca hasta que se configure.
+
+En VS Code, `.vscode/launch.json` permite arrancar el servidor, lanzar los tests, depurar el archivo abierto o conectarse a un proceso en el puerto 5678 (**Run and Debug**).
+
+`python manage.py check` muestra dos avisos `fields.W342` en `UserGame` y `UserChannel`. Son consecuencia de la solución para las claves compuestas (sección 7.3).
 
 Después de cambiar un modelo:
 
@@ -157,7 +163,7 @@ DATABASES = {
 
 A tener en cuenta:
 
-- Django usa las tablas definidas en `test/queries.sql`, con `managed = False`.
+- Django usa las tablas definidas en `modelation-db/queries.sql`, con `managed = False`.
 - Los datos guardados antes en `db.sqlite3` no se copian a MySQL.
 - Si aparece `Access denied`, revisa `.env`: MySQL crea el usuario y la contraseña solo la primera vez que arranca.
 
@@ -166,7 +172,7 @@ A tener en cuenta:
 | Ruta | Descripción |
 |---|---|
 | `/` | Página de inicio con un enlace a la documentación |
-| `/docs/` | Documentación de los endpoints con ejemplos de body y errores |
+| `/docs/` | Documentación de todos los endpoints, con ejemplos de body, respuestas y errores |
 
 Las plantillas están en `templates/` (configurado en `TEMPLATES['DIRS']` de `settings.py`) y las vistas en `api_server/views.py`. Cada página lleva su CSS dentro del propio HTML.
 
@@ -424,8 +430,14 @@ Funcionan igual que los juegos favoritos: avisan de IDs repetidos, de canales in
 |---|---|---|---|
 | GET | `/twitch/status/` | Comprueba la conexión con Twitch | 200, 502 |
 | GET | `/twitch/streamers/{login}/` | Información de un streamer y si está en directo | 200, 404, 502 |
+| GET | `/twitch/users/{id}/channels/info/` | Información en Twitch de los canales favoritos del usuario | 200, 404, 502 |
+| GET | `/twitch/users/{id}/channels/onlive/` | Qué canales favoritos están en directo | 200, 404, 502 |
+| GET | `/twitch/users/{id}/games-fav/onlive/` | Streams en directo de los juegos favoritos del usuario | 200, 404, 502 |
+| GET | `/twitch/streams/{genre}/onlive/` | Hasta 10 streams con más espectadores de un género | 200, 502 |
 
-Requiere `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` en `.env` (ver sección 4.1). Usa un token de aplicación, que se pide en cada petición.
+Requiere `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` en `.env` (ver sección 4.1). Usa un token de aplicación; el cliente se crea en la primera petición y se reutiliza mientras el servidor sigue en marcha.
+
+#### Estado y streamer
 
 `GET /twitch/status/`:
 
@@ -450,6 +462,8 @@ Si falla responde 502 con `{"connected": false, "error": "<tipo de excepción>"}
         "display_name": "ibai",
         "description": "...",
         "profile_image_url": "...",
+        "broadcaster_type": "partner",
+        "created_at": "...",
         "is_live": true,
         "stream": {
             "title": "...",
@@ -463,6 +477,80 @@ Si falla responde 502 con `{"connected": false, "error": "<tipo de excepción>"}
 
 Si no está en directo, `is_live` es `false` y `stream` es `null`.
 
+#### Canales favoritos del usuario
+
+El nombre de cada canal favorito se usa como `login` de Twitch (sin espacios en los extremos y en minúsculas). Los que Twitch no reconoce como `login` no aparecen como encontrados.
+
+`GET /twitch/users/1/channels/info/` devuelve, por cada canal encontrado, el mismo objeto que `streamer`:
+
+```json
+{
+    "User": "Abel",
+    "Favorite channels Information": [{"login": "ibai", "is_live": false, "stream": null, "...": "..."}],
+    "not_found": []
+}
+```
+
+Si el usuario no tiene canales favoritos, las claves cambian: `{"name": "Abel", "channels": [], "not_found": []}`.
+
+`GET /twitch/users/1/channels/onlive/`:
+
+```json
+{
+    "user": "Abel",
+    "total_live": 1,
+    "live": [
+        {
+            "login": "ibai",
+            "display_name": "ibai",
+            "title": "...",
+            "game_name": "...",
+            "viewer_count": 0,
+            "started_at": "...",
+            "game_id": "...",
+            "language": "es"
+        }
+    ],
+    "offline": ["auronplay"]
+}
+```
+
+`offline` incluye también los nombres que no existen en Twitch. Sin canales favoritos devuelve `{"user": "Abel", "live": [], "offline": []}`.
+
+#### Juegos favoritos del usuario
+
+`GET /twitch/users/1/games-fav/onlive/` busca cada juego por nombre en las categorías de Twitch, toma el primer resultado (puede no ser el juego exacto) y devuelve sus streams:
+
+```json
+{
+    "user": "Abel",
+    "favorite_games": [
+        {"name": "Grand Theft Auto V", "total_live": 1, "streams": [{"login": "...", "viewer_count": 0, "...": "..."}]}
+    ],
+    "total_live_across_games": 1,
+    "not_found": []
+}
+```
+
+#### Streams por género
+
+`GET /twitch/streams/{genre}/onlive/` (por ejemplo `/twitch/streams/chess/onlive/`) no usa la base de datos:
+
+1. Busca las categorías de Twitch cuya búsqueda coincide con `genre`.
+2. Las cruza con las 100 categorías con más espectadores.
+3. Devuelve hasta 10 streams de las que coinciden.
+
+```json
+{
+    "genre": "chess",
+    "categories_found": 1,
+    "total_live": 10,
+    "top_10_streams": [{"login": "...", "game_name": "Chess", "viewer_count": 0, "...": "..."}]
+}
+```
+
+`total_live` es el número de streams devueltos (máximo 10), no el total en directo. No se corresponde con el campo `genre` de la tabla `games`: un género como `Action-Adventure` puede no coincidir con ninguna categoría. Si ninguna coincidencia está en el top 100, la lista llega vacía.
+
 ### 6.7. Flujo de trabajo recomendado
 
 Crear un usuario con favoritos (supongamos que el nuevo usuario tiene `id` 10):
@@ -475,18 +563,15 @@ Crear un usuario con favoritos (supongamos que el nuevo usuario tiene `id` 10):
 5. GET  /users/10/              devuelve el usuario con favorite_games, favorite_games_genres y favorite_channels
 ```
 
-### 6.8. Rutas de práctica
+### 6.8. Colección de Postman
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/api-view/` | Mensaje de saludo |
-| GET | `/api-view/echo/` | Devuelve el body JSON recibido |
-| GET | `/api-view/query-params/?name=Ana` | Saluda usando un parámetro de consulta |
-| GET | `/api-view/path-params/Ana/` | Saluda usando un parámetro de la ruta |
-| POST | `/api-view/post-echo/` | Devuelve el JSON enviado, con estado 201 |
-| DELETE | `/api-view/delete/` | Simula un borrado |
+[requests/DjangoTarea1.postman_collection.json](requests/DjangoTarea1.postman_collection.json) contiene una petición por cada endpoint de las secciones 6.1 a 6.6, agrupadas en `REQ Users`, `REQ Games`, `REQ Channels` y `REQ TWITCH`, más `GET HOME` y `GET DOCS`.
 
-Con el servidor en marcha, `python hello_worlds.py` prueba las dos primeras.
+1. En Postman: **Import** y selecciona el archivo.
+2. Arranca el servidor (`python manage.py runserver`): todas las peticiones apuntan a `http://localhost:8000`.
+3. Cambia el valor de las variables de ruta (`:id`, `:genre`, `:login`) en la pestaña **Params** de cada petición.
+
+El body de las peticiones `POST` y `PUT` lleva el caso que funciona y, comentados con `//`, los casos de error ya probados. Postman no admite comentarios en JSON: antes de enviar, borra los que no uses. Las notas de cada petición están en su descripción.
 
 ### 6.9. Códigos de estado
 
@@ -496,14 +581,14 @@ Con el servidor en marcha, `python hello_worlds.py` prueba las dos primeras.
 | 201 | Created | Se creó el recurso o se agregaron favoritos |
 | 400 | Bad Request | Datos no válidos, body que no es una lista o ningún favorito agregado |
 | 404 | Not Found | El usuario, juego, canal o streamer no existe |
-| 500 | Internal Server Error | Error no controlado (ver pendientes) |
+| 500 | Internal Server Error | Error no controlado (ver secciones 10 y 13) |
 | 502 | Bad Gateway | Falla la conexión con Twitch |
 
 ## 7. Modelo de datos
 
 ### 7.1. Base de datos MySQL
 
-Esquema definido en [test/queries.sql](test/queries.sql).
+Esquema definido en [modelation-db/queries.sql](modelation-db/queries.sql).
 
 ```mermaid
 erDiagram
@@ -573,7 +658,7 @@ Esto impide agregar el mismo juego o canal dos veces al mismo usuario. Django 4.
 
 ## 8. Consultas SQL en MySQL
 
-[test/queries.sql](test/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`.
+[modelation-db/queries.sql](modelation-db/queries.sql) crea y llena las tablas `games`, `users`, `channels`, `users_games` y `users_channels`.
 
 ```bash
 docker compose up -d      # iniciar
@@ -587,8 +672,11 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 
 ## 9. Rendimiento y consideraciones
 
-- **Consultas por usuario:** `GET /users/` hace consultas adicionales por cada usuario, por cada juego y por cada canal favorito. Con muchos usuarios habrá que agrupar las consultas.
-- **Token de Twitch:** hoy se pide un token nuevo en cada petición. Más adelante conviene guardarlo y reutilizarlo hasta que caduque.
+- **Consultas por usuario:** `GET /users/` hace consultas adicionales por cada usuario, por cada juego y por cada canal favorito. Los endpoints `/twitch/users/{id}/...` cargan los favoritos de la misma forma.
+- **Cliente de Twitch:** se reutiliza entre peticiones; no se vuelve a autenticar en cada una.
+- **Cache de juegos:** el ID de categoría de cada juego buscado se guarda en memoria, incluso si no se encontró. Se vacía al reiniciar el servidor.
+- **Paginación de Twitch:** `games-fav/onlive/` no limita cuántos streams recorre (ver sección 6.6).
+- **Máximo de 100:** Twitch admite hasta 100 logins o IDs por petición; el código no divide las listas más largas.
 - **Límites de Twitch:** Twitch limita el número de peticiones por aplicación; consulta la documentación oficial antes de hacer un uso intensivo.
 
 ## 10. Troubleshooting: errores comunes
@@ -601,7 +689,10 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 | `400 Bad Request` | Body inválido o formato incorrecto | Enviar una lista: `[1, 2, 3]` |
 | `500` al enviar IDs no numéricos | Los IDs no se validan | Enviar solo números: `[1, 2, 3]` |
 | `400` al crear o actualizar un juego | Falta `genre`, es `null` o está vacío | Enviar `name` y `genre` con un valor |
+| `500` al abrir un endpoint en el navegador | Falta `rest_framework` en `INSTALLED_APPS` | Usar Postman o `curl` |
+| `500` al guardar un juego con un `genre` largo | La columna admite 50 caracteres y el modelo 150 | Usar 50 caracteres o menos |
 | `502 Bad Gateway` en `/twitch/...` | Twitch no responde o las credenciales no son válidas | Verificar `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` con `GET /twitch/status/` |
+| `ModuleNotFoundError: No module named 'api_view'` | `settings.py` y `urls.py` aún incluyen la app eliminada | Quitar `'api_view'` de `INSTALLED_APPS` y la ruta `api-view/` de `api_server/urls.py` |
 | `Model class ... isn't in an application in INSTALLED_APPS` | App sin registrar | Añadirla a `INSTALLED_APPS` en `settings.py` |
 
 ## 11. Cambios recientes
@@ -612,51 +703,22 @@ Ejecuta los bloques en orden y una sola vez: las tablas de relación necesitan q
 - ✅ **CRUD de juegos:** crear, actualizar y eliminar, y `genre` en las respuestas.
 - ✅ **Canales:** consulta de la lista y de un canal por ID.
 - ✅ **Twitch:** `GET /twitch/status/` y `GET /twitch/streamers/{login}/`.
-- ✅ **Páginas web:** inicio (`/`) y documentación (`/docs/`) con plantillas HTML.
+- ✅ **Twitch y favoritos:** información y directos de los canales favoritos, y streams de los juegos favoritos.
+- ✅ **Twitch por género:** `GET /twitch/streams/{genre}/onlive/`.
+- ✅ **Páginas web:** inicio (`/`) y documentación (`/docs/`) con plantillas HTML; la documentación recoge ya todos los endpoints.
+- ✅ **Colección de Postman** actualizada: URLs con barra final, `GET /users/{id}/channels/`, `games-fav/onlive/` y `streams/{genre}/onlive/`, y sin la ruta inexistente `fav-ONLIVE-list`.
+- ✅ **Limpieza:** eliminados `api_view/`, `hello_worlds.py` y `req.txt`.
 - ✅ **Capa de servicios** en `users`, `games`, `channels` y `twitch`.
 
 ## 12. Optimización de rendimiento
 
-Se realizó un **análisis detallado del servicio Twitch** (`twitch/services.py`) para identificar cuellos de botella y proponer mejoras de optimización:
+Cambios aplicados a `twitch/services.py` (commit `f18d6ed`):
 
-### Análisis realizado
-
-| Problema | Impacto | Solución |
-|----------|---------|----------|
-| **Creación repetida de cliente Twitch** | 5 conexiones + 5 autenticaciones por sesión | **Cliente singleton**: 1 conexión + 1 autenticación (-80% overhead) |
-| **Búsquedas de juegos sin cache** | Si buscas el mismo juego 3 veces, se consulta Twitch 3 veces | **Cache de games**: diccionario `_game_cache` que almacena game_ids |
-| **Código duplicado (formato de stream)** | La estructura de respuesta se repetía en 3+ lugares | **Métodos `_format_stream()` y `_format_user_stream()`**: centralizado |
-| **Loops async confusos** | `async for` con break implícito, difícil de seguir | **List comprehensions**: `users = [u async for u in ...]` |
-| **Sin manejo de fallos temporales** | Si Twitch falla una vez, falla todo | **Reintentos con backoff exponencial**: 3 intentos con delays 1s, 2s, 4s |
-
-### Mejoras implementadas (commit `f18d6ed`)
-
-```python
-# Cliente singleton
-_client = None
-_get_client()      # Reutiliza conexión existente
-_close_client()    # Limpia recursos
-
-# Cache de games
-_game_cache = {}   # {'God of War': '12345', ...}
-
-# Formato centralizado
-_format_stream(s)        # Stream estándar
-_format_user_stream(u,s) # Usuario + stream en vivo
-
-# Reintentos con backoff
-_retry_call(coro, max_retries=3, delay=1)
-```
-
-### Resultados
-
-| Métrica | Antes | Después | Mejora |
-|---------|-------|---------|--------|
-| Líneas de código | 187 | 125 | **-33%** |
-| Conexiones por sesión | 5 | 1 | **-80%** |
-| Búsquedas de juegos (repetidas) | N | 1 | **~50-80%** |
-| Duplicación de código | Alto | Bajo | ✅ |
-| Tolerancia a fallos | ❌ | ✅ | Mejor |
+| Problema | Solución | Estado |
+|---|---|---|
+| Se creaba un cliente y se autenticaba en cada petición | Cliente compartido (`_get_client()`) | ✅ En uso |
+| Cada búsqueda de un juego consultaba Twitch | Cache en memoria (`_game_cache`) | ✅ En uso |
+| El formato de la respuesta estaba repetido | `_format_stream()` y `_format_user_stream()` | ✅ En uso |
 
 ---
 
@@ -665,9 +727,9 @@ _retry_call(coro, max_retries=3, delay=1)
 - **Paginación** en los listados de juegos y canales (en desarrollo).**PENDIENTE**
 - **`username` único**, además del `email`.**PENDIENTE**
 - **Validación de IDs:** una lista con elementos que no son números enteros (por ejemplo `["a"]` u objetos) no se valida y puede producir un error 500. **PENDIENTE ANALIZAR**
+- **Límite en `games-fav/onlive/`:** cortar la paginación de streams. **PENDIENTE ANALIZAR**
 - **Canales:** faltan crear, actualizar y eliminar. El mensaje de `GET /channels/{id}/` dice "Juego encontrado".
-- **`/docs/`:** completar la página con todos los endpoints.
-- **Limpieza:** quitar `api_view/` y `hello_worlds.py`.**PENDIENTE**
+- **Referencias a `api_view`:** `api_server/settings.py` (`INSTALLED_APPS`) y `api_server/urls.py` siguen apuntando a la app borrada; hasta quitarlas, el servidor no arranca (`ModuleNotFoundError: No module named 'api_view'`). **PENDIENTE**
 - **Pruebas:** no hay pruebas automatizadas.
 - **Autenticación:** no incluida.
 
@@ -685,7 +747,8 @@ Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthrop
 
 **Para qué se utilizó:** explicar errores, proponer código, preparar las consultas SQL, configurar las variables de entorno y redactar esta documentación.
 
-**Límites de la verificación:** el CRUD inicial de usuarios se comprobó con el cliente de pruebas de Django y una base de datos en memoria, no con una suite automatizada. Los endpoints de favoritos, juegos, canales y Twitch se documentaron a partir del código y de las pruebas manuales de la autora; el asistente no los ejecutó contra MySQL ni contra Twitch.
+**Límites de la verificación:** 
+El CRUD inicial de usuarios se comprobó con el cliente de pruebas de Django y una base de datos en memoria, no con una suite automatizada. Los endpoints de favoritos, juegos, canales y Twitch se documentaron a partir del código y de las pruebas manuales de la autora; el asistente no los ejecutó contra MySQL ni contra Twitch.
 
 **Responsabilidad:** la autora es responsable del contenido, del comportamiento del código y de la documentación entregada.
 
@@ -693,4 +756,4 @@ Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthrop
 ## 16. Observaciones
 - ME ENCANTA EL DELETE!!!! Ya he tenido que borrar todas las tablas, 2 veces. Le esto cogiendo un ASCOOO a las jodidas rutas!!!
 - Bien por ti por haber creado el queries.sql. Es lo mejor que has aprendido, después de dominar el triangulo de la exposición.
-- Django es muy pesado con la barra final de las URLS. Pero MUUUUUUUUUUUUUUUUY PESADO! 
+- Django es muy pesado con la barra final de las URLS. Pero MUUUUUUUUUUUUUUUUY PESADO!
