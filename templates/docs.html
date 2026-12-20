@@ -18,7 +18,7 @@
 
         body {
             min-height: 100vh;
-            margin: 0;
+            margin: 0;  
             padding: 48px 20px;
             background: var(--wine);
             background: linear-gradient(54deg, rgba(98, 33, 51, 1) 0%, rgba(249, 213, 245, 1) 51%, rgba(98, 33, 51, 1) 100%);
@@ -202,6 +202,11 @@
             margin: 0 0 8px;
         }
 
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+        }
+
         ul.errors {
             margin: 0;
             padding: 0;
@@ -279,8 +284,8 @@
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method get">GET</span><span class="path">/users/</span></div>
-            <p class="desc">Lista todos los usuarios con sus favoritos</p>
-            <div class="label">Respuestas exitosas</div>
+            <p class="desc">Lista todos los usuarios con sus favoritos, del más reciente al más antiguo</p>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">200 OK</span></p>
             <pre class="example">[
   {
@@ -288,107 +293,212 @@
     "name": "Abel",
     "username": "photocuba",
     "email": "photocuba@gmail.com",
-    "favorite_games": [{"id": 1, "name": "GTA V"}],
-    "favorite_games_genres": ["Action"],
-    "favorite_channels": [{"id": 10, "name": "Ibai"}]
+    "favorite_games": [
+      {
+        "id": 1,
+        "name": "Grand Theft Auto V"
+      },
+      {
+        "id": 2,
+        "name": "Red Dead Redemption 2"
+      }
+    ],
+    "favorite_games_genres": [
+      "Action-Adventure"
+    ],
+    "favorite_channels": [
+      {
+        "id": 1,
+        "name": "Ibai"
+      }
+    ]
   }
 ]</pre>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method get">GET</span><span class="path">/users/{id}/</span></div>
-            <p class="desc">Obtiene un usuario específico</p>
-            <div class="label">Respuestas exitosas</div>
+            <p class="desc">Obtiene un usuario con sus favoritos</p>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">200 OK</span></p>
-            <pre class="example">{"id": 1, "name": "Abel", "username": "photocuba", "email": "photocuba@gmail.com", ...}</pre>
+            <pre class="example">{
+  "message": "Usuario encontrado",
+  "user": {
+    "id": 1,
+    "name": "Abel",
+    "username": "photocuba",
+    "email": "photocuba@gmail.com",
+    "favorite_games": [
+      {
+        "id": 1,
+        "name": "Grand Theft Auto V"
+      },
+      {
+        "id": 2,
+        "name": "Red Dead Redemption 2"
+      }
+    ],
+    "favorite_games_genres": [
+      "Action-Adventure"
+    ],
+    "favorite_channels": [
+      {
+        "id": 1,
+        "name": "Ibai"
+      }
+    ]
+  }
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">404</span> Usuario no existe (id inválido)</li>
+                <li><span class="status err">404</span> Usuario no existe: <code>{"message": "No existe un usuario con id 999"}</code></li>
             </ul>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method post">POST</span><span class="path">/users/</span></div>
-            <p class="desc">Crea un nuevo usuario</p>
+            <p class="desc">Crea un nuevo usuario. La respuesta no incluye el <code>id</code> generado</p>
             <div class="label">Body (JSON)</div>
             <pre class="example">{
   "name": "Juan Pérez",
   "username": "juanperez",
   "email": "juan@example.com"
 }</pre>
-            <div class="label">Respuestas exitosas</div>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <pre class="example">{
+  "message": "Usuario creado correctamente",
+  "data": {
+    "name": "Juan Pérez",
+    "username": "juanperez",
+    "email": "juan@example.com"
+  }
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">400</span> Email ya existe (debe ser único)</li>
-                <li><span class="status err">400</span> Falta name, username o email</li>
+                <li><span class="status err">400</span> Email ya existe (debe ser único): <code>"user with this email already exists."</code></li>
+                <li><span class="status err">400</span> Falta <code>name</code>, <code>username</code> o <code>email</code>, o alguno está vacío</li>
+                <li><span class="status err">400</span> Formato de email no válido</li>
             </ul>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method put">PUT</span><span class="path">/users/{id}/</span></div>
-            <p class="desc">Actualiza un usuario</p>
+            <p class="desc">Actualiza un usuario. Hay que enviar los tres campos</p>
             <div class="label">Body (JSON)</div>
             <pre class="example">{
   "name": "Juan Pérez Actualizado",
   "username": "juanperez",
   "email": "juan_nuevo@example.com"
 }</pre>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Usuario actualizado correctamente",
+  "user": {
+    "id": 1,
+    "name": "Juan Pérez Actualizado",
+    "username": "juanperez",
+    "email": "juan_nuevo@example.com"
+  }
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">404</span> Usuario no existe: <code>{"detail": "No User matches the given query."}</code></li>
                 <li><span class="status err">400</span> Email ya en uso por otro usuario</li>
+                <li><span class="status err">400</span> Falta un campo o está vacío, por ejemplo <code>"username": ""</code></li>
             </ul>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method delete">DELETE</span><span class="path">/users/{id}/</span></div>
-            <p class="desc">Elimina un usuario completamente</p>
-            <div class="label">Respuestas exitosas</div>
+            <p class="desc">Elimina un usuario. Sus relaciones con juegos y canales se borran en cascada, pero no los juegos ni los canales</p>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "El Usuario se ha eliminado correctamente"
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">404</span> Usuario no existe (también si ya se había borrado)</li>
             </ul>
         </article>
 
         <h2>Juegos favoritos</h2>
 
         <article class="endpoint">
-            <div class="endpoint-head"><span class="method post">POST</span><span class="path">/users/{id}/games/</span></div>
-            <p class="desc">Agrega juegos favoritos. Detecta duplicados automáticamente</p>
-            <div class="label">Body (array de IDs)</div>
-            <pre class="example">[1, 2, 3]</pre>
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/users/{id}/games/</span></div>
+            <p class="desc">Lista los juegos favoritos del usuario</p>
             <div class="label">Respuesta exitosa</div>
-            <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
             <pre class="example">{
-  "message": "Se agregaron 3 juegos al usuario",
-  "games_added": [1, 2, 3],
-  "notification": "Los IDs [2] estaban repetidos y se ignoraron"
+  "name": "Abel",
+  "favorite_games": [
+    {
+      "id": 1,
+      "name": "Grand Theft Auto V"
+    },
+    {
+      "id": 2,
+      "name": "Red Dead Redemption 2"
+    }
+  ]
 }</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">400</span> Body no es array: [1, 2] es válido, {id: 1} no</li>
                 <li><span class="status err">404</span> Usuario no existe</li>
-                <li><span class="status err">500</span> IDs no numéricos, como ["a"] (pendiente de validar)</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method post">POST</span><span class="path">/users/{id}/games/</span></div>
+            <p class="desc">Agrega juegos favoritos. Los IDs repetidos se procesan una sola vez y se avisa. Un juego que ya era favorito no se duplica</p>
+            <div class="label">Body (array de IDs)</div>
+            <pre class="example">[
+  1,
+  2,
+  2,
+  999
+]</pre>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <pre class="example">{
+  "message": "Se agregaron 2 juegos al usuario",
+  "games_added": [1, 2],
+  "notification": "Los IDs [2] estaban repetidos y se ignoraron los duplicados",
+  "errors": ["El juego con id 999 no existe"]
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">400</span> Ningún juego se agregó (array vacío <code>[]</code> o todos los IDs inexistentes)</li>
+                <li><span class="status err">400</span> El body no es una lista: <code>[1, 2]</code> es válido, <code>{"games": [1]}</code> no</li>
+                <li><span class="status err">400</span> JSON mal formado, por ejemplo <code>[A, 6, 7]</code>: <code>{"detail": "JSON parse error ..."}</code></li>
+                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">500</span> IDs no numéricos dentro de una lista JSON válida, como <code>["a"]</code> (pendiente de validar)</li>
             </ul>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method delete">DELETE</span><span class="path">/users/{id}/games/</span></div>
-            <p class="desc">Elimina juegos de favoritos</p>
+            <p class="desc">Quita juegos de favoritos</p>
             <div class="label">Body (array de IDs)</div>
-            <pre class="example">[1, 2, 3]</pre>
+            <pre class="example">[
+  1,
+  1,
+  3
+]</pre>
             <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">200 OK</span></p>
             <pre class="example">{
-  "message": "Se eliminaron 2 juegos. 1 no estaban en favoritos",
-  "games_removed": [1, 2],
-  "notification": "Los IDs [3] no estaban en favoritos"
+  "message": "Se eliminaron 1 juegos del usuario. 1 juego(s) no estaban en favoritos",
+  "games_removed": [1],
+  "notification": "Los IDs [3] no estaban en favoritos",
+  "notification_duplicates": "Los IDs [1] estaban repetidos"
 }</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">400</span> Body no es array</li>
+                <li><span class="status err">400</span> El body no es una lista: <code>[1, 2]</code> es válido, <code>{"games": [1]}</code> no</li>
+                <li><span class="status err">400</span> JSON mal formado, por ejemplo <code>[A, 6, 7]</code>: <code>{"detail": "JSON parse error ..."}</code></li>
                 <li><span class="status err">404</span> Usuario no existe</li>
             </ul>
         </article>
@@ -396,15 +506,73 @@
         <h2>Canales favoritos</h2>
 
         <article class="endpoint">
-            <div class="endpoint-head"><span class="method post">POST</span><span class="path">/users/{id}/channels/</span></div>
-            <p class="desc">Agrega canales favoritos</p>
-            <div class="label">Body (array de IDs)</div>
-            <pre class="example">[10, 15, 20]</pre>
-            <div class="label">Respuestas exitosas</div>
-            <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/users/{id}/channels/</span></div>
+            <p class="desc">Lista los canales favoritos del usuario</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "name": "Abel",
+  "favorite_channels": [
+    {
+      "id": 1,
+      "name": "Ibai"
+    }
+  ]
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">400</span> Body no es array</li>
+                <li><span class="status err">404</span> Usuario no existe</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method post">POST</span><span class="path">/users/{id}/channels/</span></div>
+            <p class="desc">Agrega canales favoritos. Funciona igual que los juegos favoritos</p>
+            <div class="label">Body (array de IDs)</div>
+            <pre class="example">[
+  1,
+  2
+]</pre>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <pre class="example">{
+  "message": "Se agregaron 2 canales al usuario",
+  "channels_added": [
+    1,
+    2
+  ]
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">400</span> Ningún canal se agregó (array vacío o IDs inexistentes: <code>"errors": ["El canal con id 999 no existe"]</code>)</li>
+                <li><span class="status err">400</span> El body no es una lista: <code>[1, 2]</code> es válido, <code>{"games": [1]}</code> no</li>
+                <li><span class="status err">400</span> JSON mal formado, por ejemplo <code>[A, 6, 7]</code>: <code>{"detail": "JSON parse error ..."}</code></li>
+                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">500</span> IDs no numéricos dentro de una lista JSON válida, como <code>["a"]</code> (pendiente de validar)</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method delete">DELETE</span><span class="path">/users/{id}/channels/</span></div>
+            <p class="desc">Quita canales de favoritos</p>
+            <div class="label">Body (array de IDs)</div>
+            <pre class="example">[
+  1,
+  5
+]</pre>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Se eliminaron 1 canales del usuario. 1 canal(es) no estaban en favoritos",
+  "channels_removed": [
+    1
+  ],
+  "notification": "Los IDs [5] no estaban en favoritos"
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">400</span> El body no es una lista: <code>[1, 2]</code> es válido, <code>{"games": [1]}</code> no</li>
+                <li><span class="status err">400</span> JSON mal formado, por ejemplo <code>[A, 6, 7]</code>: <code>{"detail": "JSON parse error ..."}</code></li>
                 <li><span class="status err">404</span> Usuario no existe</li>
             </ul>
         </article>
@@ -412,56 +580,343 @@
         <h2>Juegos</h2>
 
         <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/games/</span></div>
+            <p class="desc">Lista todos los juegos</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">[
+  {
+    "id": 1,
+    "name": "Grand Theft Auto V",
+    "genre": "Action-Adventure"
+  }
+]</pre>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/games/{id}/</span></div>
+            <p class="desc">Obtiene un juego</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Juego encontrado",
+  "game": {
+    "id": 1,
+    "name": "Grand Theft Auto V",
+    "genre": "Action-Adventure"
+  }
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Juego no existe: <code>{"message": "No existe un juego con id 999"}</code></li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
             <div class="endpoint-head"><span class="method post">POST</span><span class="path">/games/</span></div>
-            <p class="desc">Crea un nuevo juego</p>
+            <p class="desc">Crea un nuevo juego. <code>name</code> y <code>genre</code> son obligatorios. La respuesta no incluye el <code>id</code> generado. No se comprueba si el juego ya existe</p>
             <div class="label">Body (JSON)</div>
             <pre class="example">{
   "name": "Elden Ring",
   "genre": "Action RPG"
 }</pre>
-            <div class="label">Respuestas exitosas</div>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">201 Created</span></p>
+            <pre class="example">{
+  "message": "Juego creado correctamente",
+  "data": {
+    "name": "Elden Ring",
+    "genre": "Action RPG"
+  }
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
-                <li><span class="status err">400</span> Falta name o los datos no son válidos</li>
-                <li><span class="status err">400</span> Falta genre, es null o está vacío</li>            </ul>
+                <li><span class="status err">400</span> Falta <code>name</code> o <code>genre</code>: <code>{"message": "Error al crear Juego", "errors": {"genre": ["This field is required."]}}</code></li>
+                <li><span class="status err">400</span> <code>name</code> o <code>genre</code> vacíos, o <code>genre</code> es <code>null</code></li>
+            </ul>
         </article>
 
         <article class="endpoint">
             <div class="endpoint-head"><span class="method put">PUT</span><span class="path">/games/{id}/</span></div>
-            <p class="desc">Actualiza un juego</p>
+            <p class="desc">Actualiza un juego. Hay que enviar <code>name</code> y <code>genre</code></p>
             <div class="label">Body (JSON)</div>
             <pre class="example">{
   "name": "Elden Ring: Shadow of the Erdtree",
   "genre": "Action RPG"
 }</pre>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Juego actualizado correctamente",
+  "game": {
+    "id": 101,
+    "name": "Elden Ring: Shadow of the Erdtree",
+    "genre": "Action RPG"
+  }
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Juego no existe: <code>{"detail": "No Game matches the given query."}</code></li>
+                <li><span class="status err">400</span> Falta <code>genre</code> o <code>name</code>, o está vacío</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method delete">DELETE</span><span class="path">/games/{id}/</span></div>
+            <p class="desc">Elimina un juego. Se quita también de los favoritos de los usuarios</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "El Juego se ha eliminado correctamente"
+}</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
                 <li><span class="status err">404</span> Juego no existe</li>
-                <li><span class="status err">400</span> Falta genre, es null o está vacío</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/games/genres/</span></div>
+            <p class="desc">Lista los géneros sin repetir y ordenados</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Listado de Géneros",
+  "genres": [
+    "Action-Adventure",
+    "FPS",
+    "RPG"
+  ]
+}</pre>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/games/genres/{genre}/</span></div>
+            <p class="desc">Lista los juegos de un género. Ejemplos: <code>RPG</code>, <code>FPS</code>, <code>Action-Adventure</code></p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Juegos del género: FPS",
+  "games": [
+    {
+      "id": 3,
+      "name": "Valorant",
+      "genre": "FPS"
+    }
+  ]
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Ningún juego con ese género: <code>{"message": "No hay juegos con el género: Puzzles", "games": []}</code></li>
+            </ul>
+        </article>
+
+        <h2>Canales</h2>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/channels/</span></div>
+            <p class="desc">Lista todos los canales</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">[
+  {
+    "id": 1,
+    "name": "Ibai"
+  },
+  {
+    "id": 2,
+    "name": "AuronPlay"
+  }
+]</pre>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/channels/{id}/</span></div>
+            <p class="desc">Obtiene un canal. El mensaje dice "Juego encontrado" por un error pendiente de corregir</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "message": "Juego encontrado",
+  "channel": {
+    "id": 1,
+    "name": "Ibai"
+  }
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Canal no existe: <code>{"message": "No existe un canal con id 999"}</code></li>
             </ul>
         </article>
 
         <h2>Twitch</h2>
 
         <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/status/</span></div>
+            <p class="desc">Comprueba la conexión con Twitch</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "connected": true,
+  "authenticated": true,
+  "test_user": "Twitch"
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">502</span> <code>{"connected": false, "error": "&lt;tipo de excepción&gt;"}</code></li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
             <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/streamers/{login}/</span></div>
-            <p class="desc">Ejemplo: /twitch/streamers/ibai/</p>
-            <div class="label">Respuesta (en directo)</div>
+            <p class="desc">Información de un streamer y si está en directo. Ejemplo: <code>/twitch/streamers/ibai/</code>. Si no está en directo, <code>is_live</code> es <code>false</code> y <code>stream</code> es <code>null</code></p>
+            <div class="label">Respuesta exitosa</div>
             <p class="ok-row"><span class="status ok">200 OK</span></p>
             <pre class="example">{
   "message": "Streamer encontrado",
   "streamer": {
+    "id": "...",
     "login": "ibai",
     "display_name": "ibai",
+    "description": "...",
+    "profile_image_url": "...",
+    "broadcaster_type": "partner",
+    "created_at": "...",
     "is_live": true,
-    "stream": {"title": "...", "viewer_count": 15000}
+    "stream": {
+      "title": "...",
+      "game_name": "...",
+      "viewer_count": 15000,
+      "started_at": "..."
+    }
   }
 }</pre>
             <div class="label">Errores posibles</div>
             <ul class="errors">
                 <li><span class="status err">404</span> Streamer no existe en Twitch</li>
-                <li><span class="status err">502</span> Twitch API no responde o credenciales inválidas</li>
+                <li><span class="status err">502</span> Twitch no responde o las credenciales no son válidas</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/users/{id}/channels/info/</span></div>
+            <p class="desc">Información en Twitch de los canales favoritos del usuario. El nombre del canal se usa como <code>login</code> (en minúsculas). Cada elemento tiene la misma forma que <code>streamer</code></p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "User": "Abel",
+  "Favorite channels Information": [
+    {
+      "login": "ibai",
+      "is_live": false,
+      "stream": null,
+      "...": "..."
+    }
+  ],
+  "not_found": []
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">502</span> Twitch no responde o las credenciales no son válidas</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/users/{id}/channels/onlive/</span></div>
+            <p class="desc">Qué canales favoritos del usuario están en directo. <code>offline</code> incluye también los nombres que no existen en Twitch</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "user": "Abel",
+  "total_live": 1,
+  "live": [
+    {
+      "login": "ibai",
+      "display_name": "ibai",
+      "title": "...",
+      "game_name": "Just Chatting",
+      "viewer_count": 15000,
+      "started_at": "...",
+      "game_id": "509658",
+      "language": "es"
+    }
+  ],
+  "offline": [
+    "auronplay"
+  ]
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">502</span> Twitch no responde o las credenciales no son válidas</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/users/{id}/games-fav/onlive/</span></div>
+            <p class="desc">Streams en directo de los juegos favoritos del usuario. Cada juego se busca por nombre en las categorías de Twitch y se toma el primer resultado. Con juegos muy populares puede tardar, porque recorre todos los streams</p>
+            <div class="label">Respuesta exitosa</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "user": "Abel",
+  "favorite_games": [
+    {
+      "name": "Grand Theft Auto V",
+      "total_live": 1,
+      "streams": [
+        {
+          "login": "ibai",
+          "display_name": "ibai",
+          "title": "...",
+          "game_name": "Just Chatting",
+          "viewer_count": 15000,
+          "started_at": "...",
+          "game_id": "509658"
+        }
+      ]
+    }
+  ],
+  "total_live_across_games": 1,
+  "not_found": []
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">404</span> Usuario no existe</li>
+                <li><span class="status err">502</span> Twitch no responde o las credenciales no son válidas</li>
+            </ul>
+        </article>
+
+        <article class="endpoint">
+            <div class="endpoint-head"><span class="method get">GET</span><span class="path">/twitch/streams/{genre}/onlive/</span></div>
+            <p class="desc">Hasta 10 streams en directo con más espectadores de las categorías de Twitch que coinciden con el género. Ejemplo: <code>/twitch/streams/chess/onlive/</code>. Solo se consideran las 100 categorías más vistas</p>
+            <div class="label">Respuestas exitosas</div>
+            <p class="ok-row"><span class="status ok">200 OK</span></p>
+            <pre class="example">{
+  "genre": "chess",
+  "categories_found": 1,
+  "total_live": 10,
+  "top_10_streams": [
+    {
+      "login": "ibai",
+      "display_name": "ibai",
+      "title": "...",
+      "game_name": "Chess",
+      "viewer_count": 15000,
+      "started_at": "...",
+      "game_id": "509658"
+    }
+  ]
+}</pre>
+            <p class="ok-row"><span class="status ok">200 OK (sin resultados)</span></p>
+            <pre class="example">{
+  "genre": "zzz",
+  "total_live": 0,
+  "top_10_streams": [],
+  "message": "No hay categorías en Twitch con el género zzz"
+}</pre>
+            <div class="label">Errores posibles</div>
+            <ul class="errors">
+                <li><span class="status err">502</span> Twitch no responde o las credenciales no son válidas</li>
             </ul>
         </article>
 
@@ -469,14 +924,16 @@
 
         <ul class="notes">
             <li><strong>Barra final (/):</strong> TODAS las URLs deben terminar con / (ej: /users/ no /users)</li>
-            <li><strong>Duplicados:</strong> POST detecta automáticamente IDs repetidos en el body</li>
-            <li><strong>Validación IDs:</strong> Los IDs deben ser números: [1,2,3]. Valores no numéricos como ["a"] provocan un error 500</li>
+            <li><strong>Cliente:</strong> Usa Postman o curl. Abrir un endpoint en el navegador responde 500 porque falta <code>rest_framework</code> en <code>INSTALLED_APPS</code></li>
+            <li><strong>Autenticación:</strong> Ningún endpoint la pide</li>
+            <li><strong>Duplicados:</strong> POST y DELETE de favoritos detectan IDs repetidos en el body</li>
+            <li><strong>Validación IDs:</strong> El body debe ser una lista de números: [1,2,3]. Un valor no numérico como ["a"] provoca un 500 en POST; en DELETE se devuelve 200 con el detalle en <code>errors</code></li>
             <li><strong>Twitch:</strong> Requiere TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET en .env</li>
-            <li><strong>Límites de Twitch:</strong> Twitch limita las peticiones por aplicación; consulta su documentación oficial</li>
-            <li><strong>Email único:</strong> No puede haber dos usuarios con el mismo email</li>
+            <li><strong>Límites de Twitch:</strong> Twitch limita las peticiones por aplicación y admite hasta 100 logins o IDs por petición</li>
+            <li><strong>Email único:</strong> No puede haber dos usuarios con el mismo email. El <code>username</code> sí puede repetirse</li>
         </ul>
 
-        <footer>API v0.0.5 · Desarrollado con Django y Django REST Framework</footer>
+        <footer>API v0.0.6 · Desarrollado con Django y Django REST Framework</footer>
     </main>
 </body>
 

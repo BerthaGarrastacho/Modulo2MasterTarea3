@@ -1,0 +1,836 @@
+{
+  "info": {
+    "_postman_id": "b9e82332-c15c-4d30-8baf-c1324a574070",
+    "name": "DjangoTarea1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "29660368"
+  },
+  "item": [
+    {
+      "name": "REQ Users",
+      "item": [
+        {
+          "name": "GET server USERS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/users/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ""
+              ]
+            },
+            "description": "TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET server USER by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/users/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "1-- Probar con un ID que existe ej.1 TESTEADO OK\n\n2-- Probar con un ID que no existe ej.U24686 TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "POST server USERS",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// TEST OK\n// {\n//     \"name\": \"Tony\",\n//     \"username\": \"AntonioTMZ\",\n//     \"email\": \"antonioo@example.com\"\n// }\n\n{\n    \"name\": \"Mateo\",\n    \"username\": \"Angel Mateo\",\n    \"email\": \"amateo@example.com\"\n}\n// ejemplo de correo repetido TESTEADO OK\n// {\n//     \"name\": \"Raul\",\n//     \"username\": \"RaRaTV\",\n//     \"email\": \"antonioo@example.com\"\n// }\n\n// ejemplo campos vacios TESTEADO OK\n// {\n//     // no name field\n//     \"username\": \"Antonio\",\n//     \"email\": \"\"\n// }\n// {\n//     // TESTEADO OK no mail value --> valorar que el user name sea unico tambien\n//     \"name\": \"Raul\",\n//     \"username\": \"Antonio\",\n//     \"email\": \"\"\n// }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT server USERS",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// TESTEADO OK\n// {\n//     \"name\": \"Marc Marc\",\n//     \"username\": \"MarcX2\",\n//     \"email\": \"marc@example.com\"\n// }\n{\n    \"name\": \"Mateoa\",\n    \"username\": \"Angel Mateo\",\n    \"email\": \"aaamateo@example.com\"\n}\n// ejemplo de no actualizar si los campos son iguales TESTEADO OK\n// {\n//     \"name\": \"Antonio\",\n//     \"username\": \"Antonioaa\",\n//     \"email\": \"antonioo@example.com\",\n// }\n\n// ejemplo campos vacios TESTEADO OK\n// {\n//     \"name\": \"Antonio\",\n//     \"username\": \"Antonio\",\n//     \"email\": \"\",\n// }\n// {\n//     \"name\": \"Antonio\",\n//     \"username\": \"\",\n//     \"email\": \"antonioo@example.com\",\n// }\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "1----> Probar con un ID que existe ej.1\n\n2----> Probar con un ID que no existe ej.U24686"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE server USERS",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/users/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "11"
+                }
+              ]
+            },
+            "description": "Pruebas para el DELETE TESTEADO OK\n\n1-- Probar con un ID que existe ej.1\n\n2-- Probar con un ID que no existe ej.U24686"
+          },
+          "response": []
+        },
+        {
+          "name": "GET USER's favorite GAMES",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/users/:id/games/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "games",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "TESTEADO OK\n\n1-- Probar con un ID que existe ej.1\n\n2-- Probar con un ID que no existe ej.U24686"
+          },
+          "response": []
+        },
+        {
+          "name": "POST server USERS fav games",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "//  [1, 2, 3] TESTEADO OK\n [5, 7, 9]\n// ejemplo array vacio TESTEADO OK\n// []\n\n// ejemplo con un campo no nuemrico TESTEADO OK\n// [A, 6, 7] ya de por si da problema de parsin por ser lin listado de numeros.\n\n// ejemplo con un juegos repetidos TESTEADO OK\n//    [6, 6, 7]\n//    [6, 6, 7, 7]\n//    [ 9,9 ]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/:id/games/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "games",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE server USERS fav games",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// [7] TESTEADO OK\n// [5, 7, 9]\n// ejemplo array vacio TESTEADO OK\n// []\n\n// ejemplo con un campo no nuemrico TESTEADO OK\n// [A, 6, 7] ya de por si da problema de parsin por ser lin listado de numeros.\n\n// ejemplo con un juegos repetidos TESTEADO OK\n// [5,5]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/:id/games/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "games",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET USER's favorite CHANNELS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/users/:id/channels/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "channels",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "Lista los canales favoritos del usuario.\n\n200: ID que existe ej.1\n\n404: ID que no existe ej.999"
+          },
+          "response": []
+        },
+        {
+          "name": "POST server USERS fav channels",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": " [4, 2, 3]\n// ejemplo array vacio TESTEADO OK\n// []\n\n// ejemplo con un campo no nuemrico TESTEADO OK\n// [A, 6, 7] ya de por si da problema de parsin por ser lin listado de numeros.\n\n// ejemplo con canales repetidos\n// [6, 6, 7]\n\n// body que no es una lista --> 400\n// {\"channels\": [6, 7]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/:id/channels/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "channels",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE server USERS fav channels",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[4]\n// [5, 7, 9] TESTEADO OK\n// ejemplo array vacio TESTEADO OK\n// []\n\n// ejemplo con un campo no nuemrico TESTEADO OK\n// [A, 6, 7] ya de por si da problema de parsin por ser lin listado de numeros.\n\n// ejemplo con canales repetidos\n// [6, 6, 7]\n\n// body que no es una lista --> 400\n// {\"channels\": [6, 7]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/users/:id/channels/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "users",
+                ":id",
+                "channels",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "TAREAS\n\n- valorar que el username tambien sea unico. no solo el email"
+    },
+    {
+      "name": "REQ Games",
+      "item": [
+        {
+          "name": "GET server Games",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/games/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                ""
+              ]
+            },
+            "description": "TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET server Genres",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/games/genres/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                "genres",
+                ""
+              ]
+            },
+            "description": "TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "POST server Game",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// OK. TESTEADO OK\n// {\n//     \"name\": \"WOW\",\n//     \"genre\": \"RPG\"\n// }\n// ejemplo de campos faltantes TESTEADO OK\n// {\n//     \"genre\": \"RPG\"\n// }\n// {\n//     \"name\": \"WOW\",\n// }\n// ejemplo de campos repetidos repetido / SE REPITE\n// {\n//     \"name\": \"WOW\",\n//     \"genre\": \"RPG\"\n// }\n\n// ejemplo campos vacios TESTEADO OK\n// {\n//     \"name\": \"\",\n//     \"genre\": \"RPG\"\n// }\n// {\n//     \"name\": \"WOW\",\n//     \"genre\": \"\"\n// }\n\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/games/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                ""
+              ]
+            },
+            "description": "- Valorar la posibilidad de crear un idendificador para que no se enren juegos repetidos para la siguiente iteración"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT server Game",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"WOW\",\n    \"genre\": \"ROL\"\n}\n// ejemplo de campos faltantes TESTEADO OK\n// {\n//     \"genre\": \"RPG\"\n// }\n// {\n//     \"name\": \"WOW\",\n// }\n// ejemplo campos vacios TESTEADO OK\n// {\n//     \"name\": \"\",\n//     \"genre\": \"RPG\"\n// }\n// {\n//     \"name\": \"WOW\",\n//     \"genre\": \"\"\n// }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8000/games/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE server Game",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/games/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "101"
+                }
+              ]
+            },
+            "description": "Pruebas para el DELETE\n\n1-- Probar con un ID que existe ej.1 TESTEADO OK\n\n2-- Probar con un ID que no existe ej.U24686 TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET server GAME by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/games/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "57856987"
+                }
+              ]
+            },
+            "description": "Para testear TESTEADO OK\n\nTEST OK -----> ID : 1, 2, 3 ... 100\n\nTEST ERRROR -----> ID : 157856987"
+          },
+          "response": []
+        },
+        {
+          "name": "GET server Games by Genre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/games/genres/:genre/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "games",
+                "genres",
+                ":genre",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "genre",
+                  "value": "RPG"
+                }
+              ]
+            },
+            "description": "Test correctos para probar `RPG`, `FPS`, `Action-Adventure`\n\nTest incorrectos para probar Puzzles"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "REQ Channels",
+      "item": [
+        {
+          "name": "GET server Channels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/channels/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "channels",
+                ""
+              ]
+            },
+            "description": "TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET server Channels by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/channels/:id/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "channels",
+                ":id",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "57856987"
+                }
+              ]
+            },
+            "description": "Para testear TESTEADO OK\n\nTEST OK --- ID : 1, 2, 3 ... 100\n\nTEST ERRROR --- ID : 157856987"
+          },
+          "response": []
+        }
+      ],
+      "description": "Por el moemnto y hasta la siguiente iteraci'on de SCRUM los chennels solo se pueden leer o crear por BD"
+    },
+    {
+      "name": "REQ TWITCH",
+      "item": [
+        {
+          "name": "GET Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/status/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "status",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Streamer by login",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/streamers/:login/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "streamers",
+                ":login",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "login",
+                  "value": "ibai"
+                }
+              ]
+            },
+            "description": "Información de un streamer y si está en directo.\n\n200: login que existe ej.ibai\n\n404: login que no existe\n\n502: Twitch no responde o credenciales no válidas"
+          },
+          "response": []
+        },
+        {
+          "name": "GET User favs Channels Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/users/:id/channels/info/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "users",
+                ":id",
+                "channels",
+                "info",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "1-- Probar con un ID que tiene canales ej.6 TESTEADO OK\n\n2-- Probar con un ID que no tiene canales ej.5 TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET User favs Channels ONLIVE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/users/:id/channels/onlive/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "users",
+                ":id",
+                "channels",
+                "onlive",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "1-- Probar con un ID que tiene canales ej.6 TESTEADO OK\n\n2-- Probar con un ID que no tiene canales ej.5 TESTEADO OK"
+          },
+          "response": []
+        },
+        {
+          "name": "GET User favs Games ONLIVE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/users/:id/games-fav/onlive/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "users",
+                ":id",
+                "games-fav",
+                "onlive",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Streams en directo de los juegos favoritos del usuario.\n\n200: ID con juegos favoritos ej.1\n\n200 con favorite_games vacío: usuario sin juegos favoritos\n\n404: ID que no existe\n\nCon juegos muy populares puede tardar, porque recorre todos los streams."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Streams ONLIVE by Genre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/twitch/streams/:genre/onlive/",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8000",
+              "path": [
+                "twitch",
+                "streams",
+                ":genre",
+                "onlive",
+                ""
+              ],
+              "variable": [
+                {
+                  "key": "genre",
+                  "value": "chess"
+                }
+              ]
+            },
+            "description": "Hasta 10 streams en directo con más espectadores de las categorías de Twitch que coinciden con el género. Solo cuenta el top 100 de categorías.\n\nEjemplos: chess, Action, Shooter\n\n200 sin resultados: género sin categorías, con message"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "GET HOME",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8000",
+          "path": [
+            ""
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET DOCS",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/docs/",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8000",
+          "path": [
+            "docs",
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

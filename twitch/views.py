@@ -156,3 +156,26 @@ class UserDetailGamesStreamsOnliveInfoAPIView(APIView):
             'total_live_across_games': len(all_streams),
             'not_found': not_found,
         }, status=status.HTTP_200_OK)
+
+class UserDetailGamesbyGenreStreamsOnliveInfoAPIView(APIView):
+    def get(self, request, genre):
+        try:
+            result = TwitchService.get_top_streams_by_genre(genre, limit=10)
+        except Exception as e:
+            return Response({'message': 'No se pudo consultar la API de Twitch', 'error': str(e)},
+                            status=status.HTTP_502_BAD_GATEWAY)
+
+        if result['categories_found'] == 0:
+            return Response({
+                'genre': genre,
+                'total_live': 0,
+                'top_10_streams': [],
+                'message': f'No hay categorías en Twitch con el género {genre}'
+            }, status=status.HTTP_200_OK)
+
+        return Response({
+            'genre': genre,
+            'categories_found': result['categories_found'],
+            'total_live': len(result['streams']),
+            'top_10_streams': result['streams'],
+        }, status=status.HTTP_200_OK)
